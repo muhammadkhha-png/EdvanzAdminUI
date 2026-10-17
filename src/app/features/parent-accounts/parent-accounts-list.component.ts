@@ -58,6 +58,14 @@ export class ParentAccountsListComponent implements OnInit {
   protected readonly resetTarget = signal<{ userId: number; name: string } | null>(null);
   protected readonly teacherOptions = signal<SearchableSelectOption[]>([]);
   private readonly counts = signal<ParentAccountCounts | null>(null);
+  /**
+   * Set when the list is the teacher record's "Parents" tab: the teacher comes from the
+   * route (/teacher/:id/parents), the teacher picker and page header are hidden, and
+   * "Clear filters" never drops the teacher.
+   */
+  protected readonly lockedTeacherId: number | null = this.route.snapshot.data['teacherScoped']
+    ? Number(this.route.parent?.snapshot.paramMap.get('id') ?? 0) || null
+    : null;
 
   protected readonly timeAgo = timeAgo;
   protected readonly formatDateTime = formatDateTime;
@@ -95,11 +103,14 @@ export class ParentAccountsListComponent implements OnInit {
   });
 
   protected readonly isFiltered = computed(
-    () => this.teacherId() != null || this.state() !== 'all' || !!this.searchControl.value.trim(),
+    () =>
+      (this.lockedTeacherId == null && this.teacherId() != null) ||
+      this.state() !== 'all' ||
+      !!this.searchControl.value.trim(),
   );
 
   ngOnInit(): void {
-    this.teacherService.getTeacherLookup().subscribe((teachers) =>
+    if (this.lockedTeacherId == null) this.teacherService.getTeacherLookup().subscribe((teachers) =>
       this.teacherOptions.set(teachers.map((t) => ({ value: t.id, label: t.fullName }))),
     );
 
@@ -111,11 +122,11 @@ export class ParentAccountsListComponent implements OnInit {
       const parent = q.get('parent');
       const listChanged =
         search !== this.searchControl.value ||
-        (teacher ? Number(teacher) : null) !== this.teacherId() ||
+        (this.lockedTeacherId ?? (teacher ? Number(teacher) : null)) !== this.teacherId() ||
         (STATES.includes(state) ? state : 'all') !== this.state() ||
         !this.store.initialized();
       this.searchControl.setValue(search, { emitEvent: false });
-      this.teacherId.set(teacher ? Number(teacher) : null);
+      this.teacherId.set(this.lockedTeacherId ?? (teacher ? Number(teacher) : null));
       this.state.set(STATES.includes(state) ? state : 'all');
       this.openParentId.set(parent ? Number(parent) : null);
       if (listChanged) this.store.reset();

@@ -74,6 +74,17 @@ export const TEACHERS_ROUTES: Routes = [
           ),
       },
       {
+        // Parents on the app who follow (or asked to follow) this teacher's students —
+        // the Parent accounts list locked to this teacher (2026-10-17).
+        path: 'parents',
+        canActivate: [permissionGuard],
+        data: { breadcrumb: 'Parents', roles: ['SuperAdmin'], teacherScoped: true },
+        loadComponent: () =>
+          import('../parent-accounts/parent-accounts-list.component').then(
+            (m) => m.ParentAccountsListComponent,
+          ),
+      },
+      {
         path: 'team',
         canActivate: [permissionGuard],
         data: { breadcrumb: 'Team', roles: ['SuperAdmin'] },

@@ -70,6 +70,7 @@ import { AdminInsightsService, TeacherUsage } from '../../../core/services/admin
         <a [routerLink]="['/teacher', t.id, 'subscription']" routerLinkActive="on">Subscription</a>
         <a [routerLink]="['/teacher', t.id, 'students']" routerLinkActive="on">Students</a>
         <a [routerLink]="['/teacher', t.id, 'student-accounts']" routerLinkActive="on">Student accounts</a>
+        <a [routerLink]="['/teacher', t.id, 'parents']" routerLinkActive="on">Parents</a>
         <a [routerLink]="['/teacher', t.id, 'team']" routerLinkActive="on">Team</a>
         <a [routerLink]="['/teacher', t.id, 'activity']" routerLinkActive="on">Activity</a>
         <a [routerLink]="['/teacher', t.id, 'snapshot']" routerLinkActive="on">What they have</a>

@@ -49,7 +49,7 @@ const DAY_NAMES = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
         <!-- Parents. A dash means the API is older than these figures, not zero. -->
         <div class="tile">
           <span class="n tnum">{{ s.parents?.followingInApp ?? '—' }}</span>
-          <a class="l tile-link" [routerLink]="['/parent-accounts']" [queryParams]="{ teacherId: teacherId, state: 'following' }">parents following in the app</a>
+          <a class="l tile-link" [routerLink]="['/teacher', teacherId, 'parents']" [queryParams]="{ state: 'following' }">parents following in the app</a>
           <span class="c" [attr.data-tone]="(s.parents?.pendingInApp ?? 0) > 0 ? 'risk' : ''">
             {{ s.parents?.pendingInApp ?? '—' }} waiting for the teacher
           </span>

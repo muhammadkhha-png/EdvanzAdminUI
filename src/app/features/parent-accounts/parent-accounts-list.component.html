@@ -1,9 +1,13 @@
+@if (lockedTeacherId == null) {
 <div class="page-header">
   <div>
     <h2 class="h4 mb-1">Parent Accounts</h2>
     <p class="text-muted mb-0">Every parent on the app — their children, the teachers each child is linked to, and the students those links point at.</p>
   </div>
 </div>
+} @else {
+<p class="text-muted mb-3">Parents on the app who follow, or asked to follow, this teacher's students. Open a parent to see every child and link.</p>
+}
 
 <div class="card">
   <div class="card-body">
@@ -14,6 +18,7 @@
                placeholder="Name, username, child's name, or 4+ digits of the phone"
                [formControl]="searchControl" />
       </div>
+      @if (lockedTeacherId == null) {
       <div class="teacher">
         <app-searchable-select
           [options]="teacherOptions()"
@@ -24,6 +29,7 @@
           (selectedValueChange)="onTeacher($event)"
         />
       </div>
+      }
       @if (isFiltered()) {
         <button type="button" class="btn btn-link btn-sm" (click)="clearFilters()">Clear filters</button>
       }
@@ -47,7 +53,7 @@
       <app-empty-state
         icon="👪"
         [title]="isFiltered() ? 'No parent account matches' : 'No parent accounts yet'"
-        [message]="isFiltered() ? 'Try another name, phone or state — or clear the filters.' : 'Parents appear here once they sign up in the app.'"
+        [message]="isFiltered() ? 'Try another name, phone or state — or clear the filters.' : (lockedTeacherId != null ? 'No parent has asked to follow this teacher\'s students in the app yet.' : 'Parents appear here once they sign up in the app.')"
       />
     } @else {
       <div class="table-responsive" [class.refreshing]="store.loading() && !store.loadingMore()">
