@@ -101,4 +101,15 @@ export interface ParentAccountDetail {
   deactivatedAt: string | null;
   children: ParentChild[];
   portalFollowsByPhone: ParentPortalFollow[];
+  /** AdminParentActions__Enabled on the server. Older API builds omit it (treated as off). */
+  actionsEnabled?: boolean;
+}
+
+/** The three SuperAdmin actions on a parent account (2026-10-17). */
+export type ParentAccountAction = 'deactivate' | 'reactivate' | 'endLink';
+
+/** Result of an action: the refreshed account and the server's sentence saying what changed. */
+export interface ParentActionResult {
+  detail: ParentAccountDetail;
+  message: string;
 }

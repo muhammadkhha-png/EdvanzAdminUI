@@ -6,6 +6,7 @@ import { skipGlobalLoading } from '../interceptors/loading-context';
 import { ApiResult } from '../models/api-result.model';
 import {
   ParentAccountDetail,
+  ParentActionResult,
   ParentAccountList,
   ParentAccountState,
 } from '../models/parent-account.model';
@@ -18,7 +19,7 @@ export interface ParentAccountQuery {
   state?: ParentAccountState;
 }
 
-/** SuperAdmin → Parent accounts (AdminParentAccountsController). Read-only. */
+/** SuperAdmin → Parent accounts (AdminParentAccountsController): reads, plus the 2026-10-17 actions. */
 @Injectable({ providedIn: 'root' })
 export class ParentAccountService {
   private readonly http = inject(HttpClient);
@@ -45,5 +46,26 @@ export class ParentAccountService {
         context: skipGlobalLoading(),
       })
       .pipe(map((r) => r.data));
+  }
+
+  /** POST admin/parent-accounts/{id}/deactivate — signs the parent out everywhere; links are kept. */
+  deactivate(parentUserId: number, reason: string): Observable<ParentActionResult> {
+    return this.act(`${this.base}/admin/parent-accounts/${parentUserId}/deactivate`, reason);
+  }
+
+  /** POST admin/parent-accounts/{id}/reactivate — every kept link reads again. */
+  reactivate(parentUserId: number, reason: string): Observable<ParentActionResult> {
+    return this.act(`${this.base}/admin/parent-accounts/${parentUserId}/reactivate`, reason);
+  }
+
+  /** POST admin/parent-links/{linkId}/end — Active or Pending → ended; returns the parent's detail. */
+  endLink(linkId: number, reason: string): Observable<ParentActionResult> {
+    return this.act(`${this.base}/admin/parent-links/${linkId}/end`, reason);
+  }
+
+  private act(url: string, reason: string): Observable<ParentActionResult> {
+    return this.http
+      .post<ApiResult<ParentAccountDetail>>(url, { reason: reason.trim() || null }, { context: skipGlobalLoading() })
+      .pipe(map((r) => ({ detail: r.data, message: r.message ?? '' })));
   }
 }

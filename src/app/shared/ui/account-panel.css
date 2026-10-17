@@ -30,3 +30,10 @@
   border-radius: var(--r-md); padding: var(--s-3) var(--s-4); }
 .callout p { margin: 0 0 var(--s-2); }
 @media (max-width: 640px) { .kpis { grid-template-columns: 1fr 1fr 1fr; } }
+
+/* Account actions (parent panel, 2026-10-17) */
+.actions-row { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.link-action { margin-inline-start: auto; padding: 0 var(--s-1); font-size: var(--t-sm); color: var(--danger, #b42318); }
+.action-effect { color: var(--ink-2); font-size: var(--t-sm); margin-bottom: var(--s-3); }
+.action-error { color: var(--danger, #b42318); font-size: var(--t-sm); margin: var(--s-2) 0 0; }
+.action-buttons { display: flex; justify-content: flex-end; gap: var(--s-2); }

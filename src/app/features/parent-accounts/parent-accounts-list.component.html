@@ -114,7 +114,7 @@
 
 @if (openParentId(); as id) {
   <app-parent-account-panel [parentUserId]="id" (closed)="closePanel()"
-                            (resetPassword)="resetTarget.set($event)" />
+                            (resetPassword)="resetTarget.set($event)" (changed)="store.reset()" />
 }
 @if (resetTarget(); as t) {
   <app-reset-password-dialog [userId]="t.userId" [name]="t.name" (closed)="resetTarget.set(null)" />

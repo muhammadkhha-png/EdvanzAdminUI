@@ -42,10 +42,22 @@
         <app-kpi-tile [value]="d.profile.pendingCount" [label]="d.profile.pendingCount === 1 ? 'request waiting' : 'requests waiting'"
                       [tone]="d.profile.pendingCount > 0 ? 'risk' : ''" />
       </div>
-      <button type="button" class="btn btn-sm btn-outline-secondary"
-              (click)="resetPassword.emit({ userId: d.profile.userId, name: d.profile.fullName })">
-        Reset password
-      </button>
+      <div class="actions-row">
+        <button type="button" class="btn btn-sm btn-outline-secondary"
+                (click)="resetPassword.emit({ userId: d.profile.userId, name: d.profile.fullName })">
+          Reset password
+        </button>
+        @if (d.actionsEnabled) {
+          @if (d.profile.isActive) {
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="askDeactivate(d)">Deactivate account</button>
+          } @else {
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="askReactivate(d)">Reactivate account</button>
+          }
+        }
+      </div>
+      @if (!d.actionsEnabled) {
+        <p class="muted small">Deactivate and end-link are switched off on the server (AdminParentActions__Enabled). Reset password still works.</p>
+      }
     </section>
 
     <!-- Children and their teachers -->
@@ -73,6 +85,11 @@
                   <a [routerLink]="['/teacher', l.teacherId]" class="teacher">{{ l.teacherName }}</a>
                   <span class="mono muted">{{ l.teacherCode }}</span>
                   <app-status-pill [label]="statusOf(l.status, l.isFollowing).label" [tone]="statusOf(l.status, l.isFollowing).tone" />
+                  @if (d.actionsEnabled && canEnd(l)) {
+                    <button type="button" class="btn btn-sm btn-link link-action" (click)="askEndLink(d, c.childName, l)">
+                      {{ l.status === 'Pending' ? 'Cancel request' : 'End link' }}
+                    </button>
+                  }
                 </div>
                 <div class="link-sub">
                   @if (l.studentName) {
@@ -132,3 +149,22 @@
   }
   }
 </app-slide-over>
+
+@if (pending(); as p) {
+  <app-modal [heading]="p.heading" [dismissOnBackdrop]="false" (dismissed)="cancelAction()">
+    <p class="action-effect">{{ p.effect }}</p>
+    <label class="form-label" for="actionReason">Reason{{ p.reasonRequired ? '' : ' (optional)' }}</label>
+    <textarea id="actionReason" class="form-control" rows="3" maxlength="500" [(ngModel)]="reason"
+              [disabled]="busy()" placeholder="For example: the parent asked to stop, or the phone was shared by mistake"></textarea>
+    @if (actionError()) {
+      <p class="action-error" role="alert">{{ actionError() }}</p>
+    }
+    <div modalActions class="action-buttons">
+      <button type="button" class="btn btn-outline-secondary" [disabled]="busy()" (click)="cancelAction()">Keep as it is</button>
+      <button type="button" class="btn" [class.btn-danger]="p.kind !== 'reactivate'" [class.btn-primary]="p.kind === 'reactivate'"
+              [disabled]="busy()" (click)="confirmAction()">
+        @if (busy()) { <span class="spinner-sm"></span> Working… } @else { {{ p.confirmLabel }} }
+      </button>
+    </div>
+  </app-modal>
+}
