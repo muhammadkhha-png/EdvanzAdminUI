@@ -95,7 +95,7 @@ export class StudentAccountsListComponent implements OnInit {
       this.studentAccountService.getStudentAccounts({
         page,
         pageSize,
-        search: this.searchControl.value,
+        search: this.appliedSearch,
         teacherId: this.selectedTeacherId,
         linked: this.linkedQuery(),
       }),
@@ -125,6 +125,9 @@ export class StudentAccountsListComponent implements OnInit {
     studentCode: ['', [Validators.required]],
   });
 
+  /** The search the list was last loaded with (the URL's q), never the box's live text. */
+  private appliedSearch = '';
+
   ngOnInit(): void {
     this.loadTeacherLookup();
 
@@ -135,8 +138,11 @@ export class StudentAccountsListComponent implements OnInit {
       const account = q.get('account');
       const nextLinked: LinkedFilter = linked === 'linked' || linked === 'notLinked' ? linked : 'all';
       const listChanged =
-        search !== this.searchControl.value || nextLinked !== this.linked() || !this.store.initialized();
-      this.searchControl.setValue(search, { emitEvent: false });
+        search !== this.appliedSearch || nextLinked !== this.linked() || !this.store.initialized();
+      this.appliedSearch = search;
+      if (this.searchControl.value.trim() !== search) {
+        this.searchControl.setValue(search, { emitEvent: false });
+      }
       this.linked.set(nextLinked);
       this.openAccountId.set(account ? Number(account) : null);
       if (listChanged) this.store.reset();

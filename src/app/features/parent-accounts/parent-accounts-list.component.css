@@ -14,3 +14,9 @@ app-list-summary { display: block; margin-bottom: var(--s-2); }
 .refreshing { opacity: .6; transition: opacity .15s; }
 .list-footer { display: flex; align-items: center; gap: var(--s-2); justify-content: center; padding: var(--s-3);
   font-size: var(--t-sm); color: var(--ink-3); }
+
+.load-failed {
+  padding: var(--s-5, 24px);
+  text-align: center;
+  color: var(--ink-2, inherit);
+}

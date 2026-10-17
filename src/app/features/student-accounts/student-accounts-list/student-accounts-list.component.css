@@ -92,3 +92,9 @@
 .row-link:hover { background: var(--surface-2); }
 .row-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .refreshing { opacity: .6; transition: opacity .15s; }
+
+.load-failed {
+  padding: var(--s-5, 24px);
+  text-align: center;
+  color: var(--ink-2, inherit);
+}

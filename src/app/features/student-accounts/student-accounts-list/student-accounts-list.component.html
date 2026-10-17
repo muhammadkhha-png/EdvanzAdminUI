@@ -45,6 +45,11 @@
 
     @if (!store.initialized() && store.loading()) {
       <app-skeleton-rows [rows]="8" />
+    } @else if (store.failed() && store.items().length === 0) {
+      <div class="load-failed" role="alert">
+        <p class="mb-2">We couldn't load the student accounts. Check your connection, then try again.</p>
+        <button type="button" class="btn btn-outline-primary btn-sm" (click)="store.reset()">Try again</button>
+      </div>
     } @else if (store.isEmpty()) {
       <app-empty-state
         icon="🎓"
@@ -141,7 +146,12 @@
             (scrolled)="store.loadMore()"
           ></div>
         }
-        @if (store.loadingMore()) {
+        @if (store.failed() && store.items().length > 0) {
+        <div class="list-footer" role="alert">
+          Couldn't load more. <button type="button" class="btn btn-link btn-sm p-0" (click)="store.loadMore()">Try again</button>
+        </div>
+      }
+      @if (store.loadingMore()) {
           <div class="list-footer"><span class="spinner-sm"></span> Loading more…</div>
         }
     }

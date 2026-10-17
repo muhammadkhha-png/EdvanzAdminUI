@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { skipGlobalLoading } from '../interceptors/loading-context';
+import { CALLER_HANDLES_ERRORS, skipGlobalLoading } from '../interceptors/loading-context';
 import { ApiResult } from '../models/api-result.model';
 import {
   ParentAccountDetail,
@@ -65,7 +65,9 @@ export class ParentAccountService {
 
   private act(url: string, reason: string): Observable<ParentActionResult> {
     return this.http
-      .post<ApiResult<ParentAccountDetail>>(url, { reason: reason.trim() || null }, { context: skipGlobalLoading() })
+      .post<ApiResult<ParentAccountDetail>>(url, { reason: reason.trim() || null }, {
+        context: skipGlobalLoading().set(CALLER_HANDLES_ERRORS, true),
+      })
       .pipe(map((r) => ({ detail: r.data, message: r.message ?? '' })));
   }
 }

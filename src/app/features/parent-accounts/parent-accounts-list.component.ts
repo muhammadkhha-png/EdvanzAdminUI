@@ -58,6 +58,8 @@ export class ParentAccountsListComponent implements OnInit {
   protected readonly resetTarget = signal<{ userId: number; name: string } | null>(null);
   protected readonly teacherOptions = signal<SearchableSelectOption[]>([]);
   private readonly counts = signal<ParentAccountCounts | null>(null);
+  /** The search the list was last loaded with (the URL's q), never the box's live text. */
+  private appliedSearch = '';
   /**
    * Set when the list is the teacher record's "Parents" tab: the teacher comes from the
    * route (/teacher/:id/parents), the teacher picker and page header are hidden, and
@@ -75,7 +77,7 @@ export class ParentAccountsListComponent implements OnInit {
       .getParentAccounts({
         page,
         pageSize,
-        search: this.searchControl.value.trim(),
+        search: this.appliedSearch,
         teacherId: this.teacherId(),
         state: this.state(),
       })
@@ -121,11 +123,16 @@ export class ParentAccountsListComponent implements OnInit {
       const state = (q.get('state') as ParentAccountState) ?? 'all';
       const parent = q.get('parent');
       const listChanged =
-        search !== this.searchControl.value ||
+        search !== this.appliedSearch ||
         (this.lockedTeacherId ?? (teacher ? Number(teacher) : null)) !== this.teacherId() ||
         (STATES.includes(state) ? state : 'all') !== this.state() ||
         !this.store.initialized();
-      this.searchControl.setValue(search, { emitEvent: false });
+      this.appliedSearch = search;
+      // Only overwrite the box when the URL says something else (back/forward, a
+      // shared link) — never while the admin is typing.
+      if (this.searchControl.value.trim() !== search) {
+        this.searchControl.setValue(search, { emitEvent: false });
+      }
       this.teacherId.set(this.lockedTeacherId ?? (teacher ? Number(teacher) : null));
       this.state.set(STATES.includes(state) ? state : 'all');
       this.openParentId.set(parent ? Number(parent) : null);

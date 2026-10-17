@@ -91,6 +91,8 @@ export const APP_ROUTES: Routes = [
       },
       {
         path: 'student-accounts',
+        canActivate: [permissionGuard],
+        data: { roles: ['SuperAdmin'] },
         loadChildren: () =>
           import('./features/student-accounts/student-accounts.routes').then(
             (m) => m.STUDENT_ACCOUNTS_ROUTES,
@@ -98,6 +100,8 @@ export const APP_ROUTES: Routes = [
       },
       {
         path: 'parent-accounts',
+        canActivate: [permissionGuard],
+        data: { roles: ['SuperAdmin'] },
         loadChildren: () =>
           import('./features/parent-accounts/parent-accounts.routes').then(
             (m) => m.PARENT_ACCOUNTS_ROUTES,

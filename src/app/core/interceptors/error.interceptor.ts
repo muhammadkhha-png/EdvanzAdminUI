@@ -7,6 +7,7 @@ import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../services/auth.service';
+import { CALLER_HANDLES_ERRORS } from './loading-context';
 import { ToastService } from '../services/toast.service';
 
 /**
@@ -62,6 +63,12 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       const backendMessage = resolveMessage(error);
+
+      // The caller renders the failure itself (an action dialog) — except an
+      // expired session, which must still sign the admin out.
+      if (req.context.get(CALLER_HANDLES_ERRORS) && error.status !== 401) {
+        return throwError(() => error);
+      }
 
       switch (error.status) {
         case 0:
