@@ -59,13 +59,14 @@ export class ParentAccountService {
   }
 
   /** POST admin/parent-links/{linkId}/end — Active or Pending → ended; returns the parent's detail. */
-  endLink(linkId: number, reason: string): Observable<ParentActionResult> {
-    return this.act(`${this.base}/admin/parent-links/${linkId}/end`, reason);
+  endLink(linkId: number, parentUserId: number, reason: string): Observable<ParentActionResult> {
+    // parentUserId is required by the server: it refuses a link that is not this parent's.
+    return this.act(`${this.base}/admin/parent-links/${linkId}/end`, reason, parentUserId);
   }
 
-  private act(url: string, reason: string): Observable<ParentActionResult> {
+  private act(url: string, reason: string, parentUserId?: number): Observable<ParentActionResult> {
     return this.http
-      .post<ApiResult<ParentAccountDetail>>(url, { reason: reason.trim() || null }, {
+      .post<ApiResult<ParentAccountDetail>>(url, { reason: reason.trim() || null, ...(parentUserId != null ? { parentUserId } : {}) }, {
         context: skipGlobalLoading().set(CALLER_HANDLES_ERRORS, true),
       })
       .pipe(map((r) => ({ detail: r.data, message: r.message ?? '' })));

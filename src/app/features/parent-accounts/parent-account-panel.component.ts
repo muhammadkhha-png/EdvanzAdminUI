@@ -134,7 +134,7 @@ export class ParentAccountPanelComponent implements OnChanges {
     switch (p.kind) {
       case 'deactivate': call = this.service.deactivate(id, this.reason); break;
       case 'reactivate': call = this.service.reactivate(id, this.reason); break;
-      default: call = this.service.endLink(p.linkId!, this.reason); break;
+      default: call = this.service.endLink(p.linkId!, this.parentUserId(), this.reason); break;
     }
     call.subscribe({
       next: (r) => {
