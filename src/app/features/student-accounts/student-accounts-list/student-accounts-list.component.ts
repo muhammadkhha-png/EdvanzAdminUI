@@ -1,12 +1,7 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import {
-  AbstractControl,
-  FormBuilder,
-  FormControl,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import {
@@ -18,28 +13,18 @@ import { InfiniteListStore } from '../../../shared/utils/infinite-list-store';
 import { formatDateTime, timeAgo } from '../../../shared/utils/time-format';
 import { StudentAccountService } from '../../../core/services/student-account.service';
 import { TeacherService } from '../../../core/services/teacher.service';
-import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { StudentAccountListItem } from '../../../core/models/student-account.model';
 import { TeacherLookupItem } from '../../../core/models/teacher.model';
+import { ResetPasswordDialogComponent } from '../../../shared/components/reset-password-dialog/reset-password-dialog.component';
+import { FilterChipOption, FilterChipsComponent } from '../../../shared/ui/filter-chips.component';
+import { ListSummaryComponent } from '../../../shared/ui/list-summary.component';
+import { SkeletonRowsComponent } from '../../../shared/ui/skeleton-rows.component';
+import { StudentAccountPanelComponent } from '../student-account-panel.component';
+
+type LinkedFilter = 'all' | 'linked' | 'notLinked';
 
 const DEFAULT_PAGE_SIZE = 10;
-
-/**
- * Mirrors the backend `ForceChangePasswordDto` complexity rule: min 8 chars,
- * at least one lowercase, one uppercase, one digit, one special character.
- * Identical pattern to assistant-list/teacher-list — same backend endpoint.
- */
-const PASSWORD_COMPLEXITY_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).+$/;
-
-/** Group-level validator: newPassword and confirmPassword must match. */
-function passwordsMatchValidator(group: AbstractControl): ValidationErrors | null {
-  const newPassword = group.get('newPassword')?.value;
-  const confirmPassword = group.get('confirmPassword')?.value;
-  return newPassword && confirmPassword && newPassword !== confirmPassword
-    ? { passwordMismatch: true }
-    : null;
-}
 
 /**
  * Platform-wide Student Accounts directory (Admin Portal, SuperAdmin only).
@@ -77,6 +62,11 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
     EmptyStateComponent,
     SearchableSelectComponent,
     InfiniteScrollDirective,
+    FilterChipsComponent,
+    ListSummaryComponent,
+    SkeletonRowsComponent,
+    StudentAccountPanelComponent,
+    ResetPasswordDialogComponent,
   ],
   templateUrl: 'student-accounts-list.component.html',
   styleUrl: 'student-accounts-list.component.css',
@@ -84,7 +74,9 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
 export class StudentAccountsListComponent implements OnInit {
   private readonly studentAccountService = inject(StudentAccountService);
   private readonly teacherService = inject(TeacherService);
-  private readonly authService = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
 
@@ -105,27 +97,25 @@ export class StudentAccountsListComponent implements OnInit {
         pageSize,
         search: this.searchControl.value,
         teacherId: this.selectedTeacherId,
+        linked: this.linkedQuery(),
       }),
   );
+
+  // ── Linked chips + side panel (both kept in the URL: ?linked= & ?account=) ──
+  protected readonly linked = signal<LinkedFilter>('all');
+  protected readonly openAccountId = signal<number | null>(null);
+  protected readonly linkedChips: FilterChipOption<LinkedFilter>[] = [
+    { value: 'all', label: 'All' },
+    { value: 'linked', label: 'Linked to a student' },
+    { value: 'notLinked', label: 'Not linked' },
+  ];
 
   // ── Teachers column — compact by default, expandable per row ─────────────
   protected readonly expandedRows = signal<Set<number>>(new Set());
 
-  // ── Force-change-password modal ───────────────────────────────────────────
-  protected readonly passwordResetTarget = signal<StudentAccountListItem | null>(null);
-  protected readonly passwordResetUserId = signal<number | null>(null);
-  protected readonly passwordResetResolving = signal(false);
-  protected readonly passwordSubmitting = signal(false);
-  protected readonly passwordForm = this.fb.nonNullable.group(
-    {
-      newPassword: [
-        '',
-        [Validators.required, Validators.minLength(8), Validators.pattern(PASSWORD_COMPLEXITY_PATTERN)],
-      ],
-      confirmPassword: ['', [Validators.required]],
-    },
-    { validators: passwordsMatchValidator },
-  );
+  // ── Reset password (the shared dialog; User.Id from the row, or looked up on an older API) ──
+  protected readonly resetTarget = signal<{ userId: number; name: string } | null>(null);
+  protected readonly resetResolving = signal<number | null>(null);
 
   // ── Link Teacher modal ─────────────────────────────────────────────────
   protected readonly linkTeacherTarget = signal<StudentAccountListItem | null>(null);
@@ -137,11 +127,45 @@ export class StudentAccountsListComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadTeacherLookup();
-    this.store.reset();
+
+    // URL → state. Global search lands here with ?q=<code>&account=<id>; the list honours both.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((q) => {
+      const search = q.get('q') ?? '';
+      const linked = (q.get('linked') as LinkedFilter) ?? 'all';
+      const account = q.get('account');
+      const nextLinked: LinkedFilter = linked === 'linked' || linked === 'notLinked' ? linked : 'all';
+      const listChanged =
+        search !== this.searchControl.value || nextLinked !== this.linked() || !this.store.initialized();
+      this.searchControl.setValue(search, { emitEvent: false });
+      this.linked.set(nextLinked);
+      this.openAccountId.set(account ? Number(account) : null);
+      if (listChanged) this.store.reset();
+    });
 
     this.searchControl.valueChanges
-      .pipe(debounceTime(350), distinctUntilChanged())
-      .subscribe(() => this.store.reset());
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((v) => this.setQuery({ q: v.trim() || null }));
+  }
+
+  private linkedQuery(): 'linked' | 'notLinked' | null {
+    const v = this.linked();
+    return v === 'all' ? null : v;
+  }
+
+  protected onLinked(value: LinkedFilter): void {
+    this.setQuery({ linked: value === 'all' ? null : value });
+  }
+
+  protected openAccount(a: StudentAccountListItem): void {
+    this.setQuery({ account: a.studentAccountId });
+  }
+
+  protected closeAccount(): void {
+    this.setQuery({ account: null });
+  }
+
+  private setQuery(params: Record<string, string | number | null>): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams: params, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   protected onTeacherFilterChange(value: number | string | null): void {
@@ -150,7 +174,7 @@ export class StudentAccountsListComponent implements OnInit {
   }
 
   protected get isFiltered(): boolean {
-    return !!this.searchControl.value || this.selectedTeacherId != null;
+    return !!this.searchControl.value || this.selectedTeacherId != null || this.linked() !== 'all';
   }
 
   // ── Teachers column ───────────────────────────────────────────────────────
@@ -166,69 +190,22 @@ export class StudentAccountsListComponent implements OnInit {
     this.expandedRows.set(next);
   }
 
-  // ── Force-change-password ────────────────────────────────────────────────
+  // ── Reset password ────────────────────────────────────────────────────────
 
   protected openPasswordReset(a: StudentAccountListItem): void {
-    this.passwordForm.reset();
-    this.passwordResetTarget.set(a);
-    this.passwordResetUserId.set(null);
-    this.passwordResetResolving.set(true);
-
-    this.studentAccountService.getUserIdByAccountCode(a.accountCode).subscribe({
-      next: (userId) => {
-        this.passwordResetUserId.set(userId);
-        this.passwordResetResolving.set(false);
-      },
-      error: () => {
-        // errorInterceptor already surfaces a toast for the failed lookup.
-        this.passwordResetResolving.set(false);
-        this.passwordResetTarget.set(null);
-      },
-    });
-  }
-
-  protected closePasswordReset(): void {
-    if (this.passwordSubmitting()) return;
-    this.passwordResetTarget.set(null);
-    this.passwordResetUserId.set(null);
-  }
-
-  protected isInvalid(control: 'newPassword' | 'confirmPassword'): boolean {
-    const c = this.passwordForm.controls[control];
-    return c.invalid && (c.touched || c.dirty);
-  }
-
-  protected isConfirmInvalid(): boolean {
-    const c = this.passwordForm.controls.confirmPassword;
-    const touchedOrDirty = c.touched || c.dirty;
-    return touchedOrDirty && (c.invalid || !!this.passwordForm.errors?.['passwordMismatch']);
-  }
-
-  protected submitPasswordReset(): void {
-    const target = this.passwordResetTarget();
-    const userId = this.passwordResetUserId();
-    if (!target || userId == null) return;
-
-    if (this.passwordForm.invalid) {
-      this.passwordForm.markAllAsTouched();
+    if (a.userId != null) {
+      this.resetTarget.set({ userId: a.userId, name: a.fullName });
       return;
     }
-
-    const { newPassword, confirmPassword } = this.passwordForm.getRawValue();
-    this.passwordSubmitting.set(true);
-
-    this.authService.forceChangePassword({ userId, newPassword, confirmPassword }).subscribe({
-      next: () => {
-        this.passwordSubmitting.set(false);
-        this.toast.success(
-          `Password reset for ${target.fullName}. They've been signed out of all devices.`,
-        );
-        this.passwordResetTarget.set(null);
-        this.passwordResetUserId.set(null);
+    // An API older than 2026-10-15 sends no userId: resolve it by the account code as before.
+    this.resetResolving.set(a.studentAccountId);
+    this.studentAccountService.getUserIdByAccountCode(a.accountCode).subscribe({
+      next: (userId) => {
+        this.resetResolving.set(null);
+        this.resetTarget.set({ userId, name: a.fullName });
       },
-      error: () => {
-        this.passwordSubmitting.set(false);
-      },
+      // errorInterceptor already surfaces a toast for the failed lookup.
+      error: () => this.resetResolving.set(null),
     });
   }
 

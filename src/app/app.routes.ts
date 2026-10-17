@@ -97,6 +97,13 @@ export const APP_ROUTES: Routes = [
           ),
       },
       {
+        path: 'parent-accounts',
+        loadChildren: () =>
+          import('./features/parent-accounts/parent-accounts.routes').then(
+            (m) => m.PARENT_ACCOUNTS_ROUTES,
+          ),
+      },
+      {
         path: 'sales',
         canActivate: [permissionGuard],
         data: { breadcrumb: 'Sales', roles: ['SuperAdmin'] },

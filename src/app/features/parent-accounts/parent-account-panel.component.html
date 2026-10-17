@@ -1,0 +1,134 @@
+<app-slide-over [title]="detail()?.profile?.fullName ?? 'Parent account'" (closed)="closed.emit()">
+  @if (loading()) {
+    <p class="muted"><span class="spinner-sm"></span> Loading the account…</p>
+  } @else if (error()) {
+    <div class="callout" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="btn btn-sm btn-outline-primary" (click)="load()">Try again</button>
+    </div>
+  } @else {
+  @if (detail(); as d) {
+    <!-- Who -->
+    <section class="block">
+      <div class="who">
+        <div>
+          <div class="name">{{ d.profile.fullName }}</div>
+          <div class="meta">
+            <span class="mono">{{ d.profile.userName || '—' }}</span>
+            <span>·</span>
+            <span>{{ d.profile.phone || 'No phone' }}</span>
+            @if (d.profile.phone) {
+              <app-status-pill [label]="d.profile.isVerified ? 'Phone verified' : 'Phone not verified'"
+                               [tone]="d.profile.isVerified ? 'live' : 'risk'" />
+            }
+          </div>
+        </div>
+        <app-status-pill [label]="d.profile.isActive ? 'Active account' : 'Deactivated'"
+                         [tone]="d.profile.isActive ? 'live' : 'gone'" />
+      </div>
+      <dl class="facts">
+        <div><dt>Joined</dt><dd>{{ formatDate(d.profile.createdAt) }}</dd></div>
+        <div><dt>Last login</dt><dd [title]="d.profile.lastLoginAt ? formatDateTime(d.profile.lastLoginAt) : ''">
+          {{ d.profile.lastLoginAt ? timeAgo(d.profile.lastLoginAt) : 'Never' }}</dd></div>
+        <div><dt>App</dt><dd>{{ d.profile.lastAppBuild ? (d.profile.lastAppPlatform || 'app') + ' build ' + d.profile.lastAppBuild : 'Unknown' }}</dd></div>
+        <div><dt>Language</dt><dd>{{ d.languagePreference === 'ar' ? 'Arabic' : d.languagePreference === 'en' ? 'English' : '—' }}</dd></div>
+        @if (d.deactivatedAt) {
+          <div><dt>Deactivated</dt><dd>{{ formatDate(d.deactivatedAt) }}</dd></div>
+        }
+      </dl>
+      <div class="kpis">
+        <app-kpi-tile [value]="d.profile.childrenCount" [label]="d.profile.childrenCount === 1 ? 'child' : 'children'" />
+        <app-kpi-tile [value]="d.profile.followingCount" [label]="d.profile.followingCount === 1 ? 'link following' : 'links following'" />
+        <app-kpi-tile [value]="d.profile.pendingCount" [label]="d.profile.pendingCount === 1 ? 'request waiting' : 'requests waiting'"
+                      [tone]="d.profile.pendingCount > 0 ? 'risk' : ''" />
+      </div>
+      <button type="button" class="btn btn-sm btn-outline-secondary"
+              (click)="resetPassword.emit({ userId: d.profile.userId, name: d.profile.fullName })">
+        Reset password
+      </button>
+    </section>
+
+    <!-- Children and their teachers -->
+    <section class="block">
+      <h3 class="h">Children</h3>
+      @if (d.children.length === 0) {
+        <p class="muted">No children added yet — the parent has not asked any teacher.</p>
+      }
+      @for (c of d.children; track c.childId) {
+        <article class="card-row" [class.dim]="!c.isActive">
+          <header class="row-head">
+            <span class="name-sm">{{ c.childName }}</span>
+            @if (!c.isActive) { <app-status-pill label="Removed by the parent" tone="quiet" /> }
+            @if (c.linkMethod === 'StudentAccount') {
+              <app-status-pill label="Old link: follows the child's own account" tone="accent" />
+            }
+          </header>
+          @if (c.links.length === 0) {
+            <p class="muted small">No teacher yet.</p>
+          }
+          <ul class="links">
+            @for (l of c.links; track l.linkId + (l.viaStudentAccount ? 's' : 'p')) {
+              <li>
+                <div class="link-main">
+                  <a [routerLink]="['/teacher', l.teacherId]" class="teacher">{{ l.teacherName }}</a>
+                  <span class="mono muted">{{ l.teacherCode }}</span>
+                  <app-status-pill [label]="statusOf(l.status, l.isFollowing).label" [tone]="statusOf(l.status, l.isFollowing).tone" />
+                </div>
+                <div class="link-sub">
+                  @if (l.studentName) {
+                    Student: <strong>{{ l.studentName }}</strong>&nbsp;<span class="mono">{{ l.studentCode }}</span>
+                    @if (l.sessionName) { · {{ l.sessionName }} } @else { · not in a Session }
+                  } @else if (l.status === 'Pending') {
+                    Asked for “{{ l.requestedChildName || c.childName }}”
+                    @if (l.requestedStudentCode) { with code <span class="mono">{{ l.requestedStudentCode }}</span> }
+                  } @else {
+                    No student linked
+                  }
+                </div>
+                <div class="link-meta">
+                  @if (l.viaStudentAccount) {
+                    Through the child's own student account — nothing to manage here.
+                  } @else {
+                    @if (l.status !== 'Pending') {
+                      {{ l.origin ? originLabels[l.origin] ?? l.origin : 'Linked before requests existed' }}{{ l.autoApproved ? ' · approved automatically (phone match)' : '' }} ·
+                    }
+                    @if (l.requestedAt) { {{ l.status === 'Pending' ? 'Asked' : 'asked' }} {{ formatDate(l.requestedAt) }} }
+                    @if (l.respondedAt) { · answered {{ formatDate(l.respondedAt) }}{{ l.respondedByName ? ' by ' + l.respondedByName : '' }} }
+                    @if (l.unlinkedAt) { · ended {{ formatDate(l.unlinkedAt) }}{{ l.removedByName ? ' by ' + l.removedByName : '' }} }
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        </article>
+      }
+    </section>
+
+    <!-- Parent page, matched by phone -->
+    <section class="block">
+      <h3 class="h">Parent page (matched by phone)</h3>
+      <p class="muted small">The parent page has no account. These are page follows whose phone is this parent's phone — likely the same family, not proof.</p>
+      @if (d.portalFollowsByPhone.length === 0) {
+        <p class="muted">None.</p>
+      }
+      <ul class="links">
+        @for (p of d.portalFollowsByPhone; track p.accessId) {
+          <li>
+            <div class="link-main">
+              <a [routerLink]="['/teacher', p.teacherId]" class="teacher">{{ p.teacherName }}</a>
+              <span class="mono muted">{{ p.teacherCode }}</span>
+              <app-status-pill [label]="p.status === 'Active' ? 'Following' : 'Waiting for the teacher'"
+                               [tone]="p.status === 'Active' ? 'live' : 'risk'" />
+            </div>
+            <div class="link-sub">
+              Student: <strong>{{ p.studentName || '—' }}</strong>&nbsp;<span class="mono">{{ p.studentCode }}</span>
+              @if (p.sessionName) { · {{ p.sessionName }} }
+            </div>
+            <div class="link-meta">Asked {{ formatDate(p.requestedAt) }}{{ p.lastSeenAt ? ' · last opened ' + timeAgo(p.lastSeenAt) : '' }}</div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+  }
+</app-slide-over>

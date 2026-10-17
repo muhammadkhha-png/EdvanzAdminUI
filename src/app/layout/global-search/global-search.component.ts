@@ -252,7 +252,8 @@ export class GlobalSearchComponent {
 
   /** Every kind has somewhere to go except a parent account, which has no page yet. */
   protected canOpen(hit: ConsoleSearchHit): boolean {
-    return hit.kind !== 'ParentAccount';
+    // Every kind opens now: parent accounts have their own page and panel (2026-10-15).
+    return !!hit;
   }
 
   protected go(hit: ConsoleSearchHit): void {
@@ -268,9 +269,12 @@ export class GlobalSearchComponent {
         this.router.navigate(['/students', hit.id]);
         break;
       case 'StudentAccount':
-        // There is no per-account page; the teacher's Student accounts tab is where
-        // one is acted on, and the account's code finds it in that tab's search.
-        this.router.navigate(['/student-accounts'], { queryParams: { q: hit.code } });
+        // The account's code finds its row; ?account= opens its panel straight away.
+        this.router.navigate(['/student-accounts'], { queryParams: { q: hit.code, account: hit.id } });
+        break;
+      case 'ParentAccount':
+        // hit.id is the ParentUser id — the parent page opens its panel from ?parent=.
+        this.router.navigate(['/parent-accounts'], { queryParams: { q: hit.fullName, parent: hit.id } });
         break;
       case 'Assistant':
         if (hit.teacherId) this.router.navigate(['/teacher', hit.teacherId, 'team']);

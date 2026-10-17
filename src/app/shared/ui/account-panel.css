@@ -1,0 +1,32 @@
+/* Shared by the Parent and Student account panels (one look for one kind of screen). */
+.block { margin-bottom: var(--s-6); }
+.h { font-size: var(--t-sm); font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--ink-3); margin: 0 0 var(--s-3); }
+.who { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-3); }
+.name { font-size: var(--t-lg); font-weight: 700; color: var(--ink); }
+.name-sm { font-weight: 600; color: var(--ink); }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); color: var(--ink-2); font-size: var(--t-sm); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s-3); margin: var(--s-4) 0; }
+.facts dt { font-size: var(--t-xs); color: var(--ink-3); font-weight: 500; }
+.facts dd { margin: 0; font-size: var(--t-sm); color: var(--ink); }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); margin-bottom: var(--s-4); }
+.card-row { border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--surface);
+  padding: var(--s-3) var(--s-4); margin-bottom: var(--s-3); }
+.card-row.dim { opacity: .7; }
+.row-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); }
+.links { list-style: none; margin: 0; padding: 0; }
+.links li { padding: var(--s-2) 0; border-top: 1px solid var(--rule); }
+.links li:first-child { border-top: 0; }
+.link-main { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.teacher { font-weight: 600; color: var(--accent-ink); text-decoration: none; }
+.teacher:hover { text-decoration: underline; }
+.link-sub { font-size: var(--t-sm); color: var(--ink-2); margin-top: 2px; }
+.link-meta { font-size: var(--t-xs); color: var(--ink-3); margin-top: 2px; }
+.parents { margin: var(--s-2) 0 0; padding-inline-start: var(--s-4); font-size: var(--t-sm); color: var(--ink-2); }
+.mono { font-family: var(--font-mono); font-size: var(--t-xs); }
+.muted { color: var(--ink-3); }
+.small { font-size: var(--t-xs); }
+.callout { border: 1px solid var(--gone-soft); background: var(--gone-soft); color: var(--gone);
+  border-radius: var(--r-md); padding: var(--s-3) var(--s-4); }
+.callout p { margin: 0 0 var(--s-2); }
+@media (max-width: 640px) { .kpis { grid-template-columns: 1fr 1fr 1fr; } }

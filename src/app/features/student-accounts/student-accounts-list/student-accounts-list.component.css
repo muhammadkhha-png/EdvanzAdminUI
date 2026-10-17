@@ -85,3 +85,10 @@
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
+
+/* 2026-10-15: shared-kit rows, clickable rows that open the account panel. */
+.chips-row, .summary-row { display: block; margin-bottom: var(--s-2); }
+.row-link { cursor: pointer; }
+.row-link:hover { background: var(--surface-2); }
+.row-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.refreshing { opacity: .6; transition: opacity .15s; }

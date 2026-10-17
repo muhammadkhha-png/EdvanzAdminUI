@@ -6,6 +6,7 @@ import { skipGlobalLoading } from '../interceptors/loading-context';
 import { ApiResult } from '../models/api-result.model';
 import { PaginatedResponse } from '../models/paginated-response.model';
 import {
+  StudentAccountAdminDetail,
   StudentAccountListItem,
   StudentAccountListQuery,
   StudentAccountUnboundLink,
@@ -33,12 +34,22 @@ export class StudentAccountService {
 
     if (query.search) params = params.set('search', query.search);
     if (query.teacherId != null) params = params.set('teacherId', query.teacherId);
+    if (query.linked) params = params.set('linked', query.linked);
 
     return this.http
       .get<ApiResult<PaginatedResponse<StudentAccountListItem[]>>>(
         `${this.base}/studentuser/list`,
         { params, context: skipGlobalLoading() },
       )
+      .pipe(map((r) => r.data));
+  }
+
+  /** GET studentuser/admin/{id} — every teacher link, its student and Session, and the parents following (2026-10-15). */
+  getStudentAccountDetail(studentAccountId: number): Observable<StudentAccountAdminDetail> {
+    return this.http
+      .get<ApiResult<StudentAccountAdminDetail>>(`${this.base}/studentuser/admin/${studentAccountId}`, {
+        context: skipGlobalLoading(),
+      })
       .pipe(map((r) => r.data));
   }
 

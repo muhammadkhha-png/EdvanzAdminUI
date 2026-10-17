@@ -12,6 +12,10 @@ export interface StudentAccountTeacherLink {
   /** The per-teacher student code that teacher assigned this account. Null when not set. */
   studentCode: string | null;
   teacherName: string;
+  /** API 2026-10-15 (absent on older APIs): the roster student's name, its Session, and whether a parent follows. */
+  studentName?: string | null;
+  sessionName?: string | null;
+  hasParentFollowing?: boolean;
 }
 
 // ── Row for GET /api/studentuser/list ───────────────────────────────────────
@@ -27,6 +31,13 @@ export interface StudentAccountListItem {
   lastLoginAt?: string | null;
   /** Empty when the account has never linked to a teacher, or all links are non-Active. */
   teachers: StudentAccountTeacherLink[];
+  /** API 2026-10-15 (absent on older APIs). User.Id — what the password reset takes. */
+  userId?: number;
+  createdAt?: string;
+  lastAppBuild?: number | null;
+  lastAppPlatform?: string | null;
+  /** How many linked teachers have a parent following this student. */
+  parentsFollowingCount?: number;
 }
 
 // ── Query params for GET /api/studentuser/list ──────────────────────────────
@@ -39,6 +50,50 @@ export interface StudentAccountListQuery {
   search?: string;
   /** Restrict to accounts ACTIVE-linked to this teacher. */
   teacherId?: number | null;
+  /** API 2026-10-15: 'linked' = bound to at least one student; 'notLinked' = none. */
+  linked?: 'linked' | 'notLinked' | null;
+}
+
+// ── GET /api/studentuser/admin/{studentAccountId} (API 2026-10-15) ──────────
+export interface StudentAccountParent {
+  /** App · Portal · StudentAccount */
+  route: string;
+  parentUserId: number | null;
+  parentName: string | null;
+  phone: string | null;
+  since: string | null;
+}
+
+export interface StudentAccountAdminLink {
+  linkId: number;
+  status: string;
+  isLinked: boolean;
+  linkedAt: string;
+  unlinkedAt: string | null;
+  requestedAt: string | null;
+  teacherId: number;
+  teacherName: string;
+  teacherCode: string;
+  teacherStudentId: number | null;
+  studentName: string | null;
+  studentCode: string | null;
+  sessionName: string | null;
+  requestedStudentCode: string | null;
+  parents: StudentAccountParent[];
+}
+
+export interface StudentAccountAdminDetail {
+  studentAccountId: number;
+  userId: number;
+  fullName: string;
+  userName: string | null;
+  accountCode: string;
+  phoneNumber: string | null;
+  createdAt: string;
+  lastLoginAt: string | null;
+  lastAppBuild: number | null;
+  lastAppPlatform: string | null;
+  links: StudentAccountAdminLink[];
 }
 
 // ── GET api/teacher/student-links/admin/teachers/{teacherId}/unbound-links ─

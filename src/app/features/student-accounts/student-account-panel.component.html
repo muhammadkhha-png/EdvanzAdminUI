@@ -1,0 +1,90 @@
+<app-slide-over [title]="detail()?.fullName ?? 'Student account'" (closed)="closed.emit()">
+  @if (loading()) {
+    <p class="muted"><span class="spinner-sm"></span> Loading the account…</p>
+  } @else if (error()) {
+    <div class="callout" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="btn btn-sm btn-outline-primary" (click)="load()">Try again</button>
+    </div>
+  } @else {
+  @if (detail(); as d) {
+    <section class="block">
+      <div class="who">
+        <div>
+          <div class="name">{{ d.fullName }}</div>
+          <div class="meta">
+            <span class="mono">{{ d.userName || '—' }}</span><span>·</span>
+            <span>Account code <span class="mono">{{ d.accountCode }}</span></span><span>·</span>
+            <span>{{ d.phoneNumber || 'No phone' }}</span>
+          </div>
+        </div>
+      </div>
+      <dl class="facts">
+        <div><dt>Joined</dt><dd>{{ formatDate(d.createdAt) }}</dd></div>
+        <div><dt>Last login</dt><dd [title]="d.lastLoginAt ? formatDateTime(d.lastLoginAt) : ''">
+          {{ d.lastLoginAt ? timeAgo(d.lastLoginAt) : 'Never' }}</dd></div>
+        <div><dt>App</dt><dd>{{ d.lastAppBuild ? (d.lastAppPlatform || 'app') + ' build ' + d.lastAppBuild : 'Unknown' }}</dd></div>
+      </dl>
+      <button type="button" class="btn btn-sm btn-outline-secondary"
+              (click)="resetPassword.emit({ userId: d.userId, name: d.fullName })">Reset password</button>
+    </section>
+
+    <section class="block">
+      <h3 class="h">Teachers</h3>
+      @if (d.links.length === 0) {
+        <p class="muted">This account has never asked a teacher to link.</p>
+      }
+      <ul class="links">
+        @for (l of d.links; track l.linkId) {
+          <li>
+            <div class="link-main">
+              <a [routerLink]="['/teacher', l.teacherId]" class="teacher">{{ l.teacherName }}</a>
+              <span class="mono muted">{{ l.teacherCode }}</span>
+              @if (l.status === 'Active' && !l.isLinked) {
+                <app-status-pill label="Connected — not linked to a student" tone="risk" />
+              } @else {
+                <app-status-pill [label]="l.isLinked ? 'Linked' : statusOf(l.status).label"
+                                 [tone]="l.isLinked ? 'live' : statusOf(l.status).tone" />
+              }
+            </div>
+            <div class="link-sub">
+              @if (l.studentName) {
+                Student: <strong>{{ l.studentName }}</strong>&nbsp;<span class="mono">{{ l.studentCode }}</span>
+                @if (l.sessionName) { · {{ l.sessionName }} } @else { · not in a Session }
+              } @else if (l.requestedStudentCode) {
+                Asked with code <span class="mono">{{ l.requestedStudentCode }}</span>
+              } @else {
+                No student linked — this account sees nothing from this teacher.
+              }
+            </div>
+            <div class="link-meta">
+              @if (l.requestedAt) { Asked {{ formatDate(l.requestedAt) }} · }
+              Linked {{ formatDate(l.linkedAt) }}
+              @if (l.unlinkedAt) { · ended {{ formatDate(l.unlinkedAt) }} }
+            </div>
+            @if (l.isLinked) {
+              @if (l.parents.length === 0) {
+                <div class="link-meta">No parent follows this student.</div>
+              } @else {
+                <div class="link-meta">Parents following this student:</div>
+                <ul class="parents">
+                  @for (p of l.parents; track $index) {
+                    <li>
+                      @if (p.parentUserId) {
+                        <a [routerLink]="['/parent-accounts']" [queryParams]="{ parent: p.parentUserId }" class="teacher">{{ p.parentName || 'Parent' }}</a>
+                      } @else {
+                        <strong>{{ p.parentName || 'Unnamed parent' }}</strong>
+                      }
+                      <span class="muted"> · {{ routeLabels[p.route] ?? p.route }}{{ p.phone ? ' · ' + p.phone : '' }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+  }
+</app-slide-over>

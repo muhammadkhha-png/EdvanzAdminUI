@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AdminConsoleService, ConsoleSnapshot } from '../../../core/services/admin-console.service';
 import { formatDate } from '../../../shared/utils/time-format';
 
@@ -19,6 +19,7 @@ const DAY_NAMES = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
  */
 @Component({
   selector: 'app-teacher-snapshot',
+  imports: [RouterLink],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -48,7 +49,7 @@ const DAY_NAMES = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
         <!-- Parents. A dash means the API is older than these figures, not zero. -->
         <div class="tile">
           <span class="n tnum">{{ s.parents?.followingInApp ?? '—' }}</span>
-          <span class="l">parents following in the app</span>
+          <a class="l tile-link" [routerLink]="['/parent-accounts']" [queryParams]="{ teacherId: teacherId, state: 'following' }">parents following in the app</a>
           <span class="c" [attr.data-tone]="(s.parents?.pendingInApp ?? 0) > 0 ? 'risk' : ''">
             {{ s.parents?.pendingInApp ?? '—' }} waiting for the teacher
           </span>
@@ -188,6 +189,7 @@ const DAY_NAMES = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
         letter-spacing: -0.03em;
         color: var(--ink);
       }
+      .l.tile-link { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
       .l {
         font-size: var(--t-sm);
         font-weight: 600;
@@ -290,9 +292,11 @@ export class TeacherSnapshotComponent {
   private readonly console = inject(AdminConsoleService);
 
   protected readonly snap = signal<ConsoleSnapshot | null>(null);
+  /** The teacher on screen — the parent tile opens Parent accounts filtered to them. */
+  protected readonly teacherId = Number(this.route.parent?.snapshot.paramMap.get('id') ?? 0);
 
   constructor() {
-    const id = Number(this.route.parent?.snapshot.paramMap.get('id') ?? 0);
+    const id = this.teacherId;
     if (id) this.console.getSnapshot(id).subscribe((s) => this.snap.set(s));
   }
 

@@ -244,6 +244,7 @@ export class SidebarComponent {
         { label: 'Assistants', icon: '🧑‍💼', route: '/assistants' },
         { label: 'Students', icon: '🎓', route: '/students' },
         { label: 'Student accounts', icon: '🪪', route: '/student-accounts' },
+        { label: 'Parent accounts', icon: '👪', route: '/parent-accounts', roles: ['SuperAdmin'] },
       ],
     },
     {
