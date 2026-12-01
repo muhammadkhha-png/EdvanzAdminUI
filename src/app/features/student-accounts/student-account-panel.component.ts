@@ -1,3 +1,4 @@
+import { AuthService } from '../../core/services/auth.service';
 import { Component, inject, input, OnChanges, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StudentAccountService } from '../../core/services/student-account.service';
@@ -21,6 +22,8 @@ import { FOLLOW_ROUTE_LABELS, linkStatusLabel } from '../../shared/utils/link-la
 })
 export class StudentAccountPanelComponent implements OnChanges {
   private readonly service = inject(StudentAccountService);
+  /** Staff accounts (SupportAdmin) see the teacher's NAME to identify a link, never a link into the teacher record. */
+  protected readonly supportOnly = inject(AuthService).isSupportOnly;
 
   readonly studentAccountId = input.required<number>();
   readonly closed = output<void>();
