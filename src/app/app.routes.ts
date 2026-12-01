@@ -31,7 +31,9 @@ export const APP_ROUTES: Routes = [
         // on it opens the people inside it.
         path: 'console',
         canActivate: [permissionGuard],
-        data: { breadcrumb: 'Console', roles: ['SuperAdmin'] },
+        // landing: a staff account (SupportAdmin) is sent to Student accounts from here instead
+        // of to "Access denied" — see permissionGuard.
+        data: { breadcrumb: 'Console', roles: ['SuperAdmin'], landing: true },
         loadComponent: () =>
           import('./features/console/dashboard.component').then(
             (m) => m.ConsoleDashboardComponent,
@@ -51,7 +53,12 @@ export const APP_ROUTES: Routes = [
       // The teacher FORMS and admin panels stay — they are where the actions live,
       // and the detail panel links to them.
       {
+        // Guarded at the top as well as per child (2026-12-01): several teacher pages carried no
+        // role check, which was harmless while every console login was a SuperAdmin. A staff
+        // account (SupportAdmin) typing /teacher/12 must be refused, not shown a broken page.
         path: 'teacher',
+        canActivate: [permissionGuard],
+        data: { roles: ['SuperAdmin'] },
         loadChildren: () =>
           import('./features/teachers/teachers.routes').then((m) => m.TEACHERS_ROUTES),
       },
@@ -70,6 +77,8 @@ export const APP_ROUTES: Routes = [
       { path: 'activity', pathMatch: 'full', redirectTo: 'teachers' },
       {
         path: 'centers',
+        canActivate: [permissionGuard],
+        data: { roles: ['SuperAdmin'] },
         loadChildren: () =>
           import('./features/centers/centers.routes').then(
             (m) => m.CENTERS_ROUTES,
@@ -77,6 +86,8 @@ export const APP_ROUTES: Routes = [
       },
       {
         path: 'assistants',
+        canActivate: [permissionGuard],
+        data: { roles: ['SuperAdmin'] },
         loadChildren: () =>
           import('./features/assistants/assistants.routes').then(
             (m) => m.ASSISTANTS_ROUTES,
@@ -84,6 +95,8 @@ export const APP_ROUTES: Routes = [
       },
       {
         path: 'students',
+        canActivate: [permissionGuard],
+        data: { roles: ['SuperAdmin'] },
         loadChildren: () =>
           import('./features/Student list/students.routes').then(
             (m) => m.STUDENTS_ROUTES,
@@ -92,7 +105,8 @@ export const APP_ROUTES: Routes = [
       {
         path: 'student-accounts',
         canActivate: [permissionGuard],
-        data: { roles: ['SuperAdmin'] },
+        // SupportAdmin (2026-12-01): console staff who work with student and parent accounts only.
+        data: { roles: ['SuperAdmin', 'SupportAdmin'] },
         loadChildren: () =>
           import('./features/student-accounts/student-accounts.routes').then(
             (m) => m.STUDENT_ACCOUNTS_ROUTES,
@@ -101,10 +115,20 @@ export const APP_ROUTES: Routes = [
       {
         path: 'parent-accounts',
         canActivate: [permissionGuard],
-        data: { roles: ['SuperAdmin'] },
+        data: { roles: ['SuperAdmin', 'SupportAdmin'] },
         loadChildren: () =>
           import('./features/parent-accounts/parent-accounts.routes').then(
             (m) => m.PARENT_ACCOUNTS_ROUTES,
+          ),
+      },
+      {
+        // Console staff accounts (SupportAdmin) — created, reset and switched off by a SuperAdmin.
+        path: 'staff-accounts',
+        canActivate: [permissionGuard],
+        data: { breadcrumb: 'Staff accounts', roles: ['SuperAdmin'] },
+        loadComponent: () =>
+          import('./features/staff-accounts/staff-accounts.component').then(
+            (m) => m.StaffAccountsComponent,
           ),
       },
       {

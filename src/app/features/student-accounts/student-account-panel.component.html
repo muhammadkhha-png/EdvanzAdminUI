@@ -38,7 +38,11 @@
         @for (l of d.links; track l.linkId) {
           <li>
             <div class="link-main">
-              <a [routerLink]="['/teacher', l.teacherId]" class="teacher">{{ l.teacherName }}</a>
+              @if (supportOnly()) {
+                <span class="teacher">{{ l.teacherName }}</span>
+              } @else {
+                <a [routerLink]="['/teacher', l.teacherId]" class="teacher">{{ l.teacherName }}</a>
+              }
               <span class="mono muted">{{ l.teacherCode }}</span>
               @if (l.status === 'Active' && !l.isLinked) {
                 <app-status-pill label="Connected — not linked to a student" tone="risk" />

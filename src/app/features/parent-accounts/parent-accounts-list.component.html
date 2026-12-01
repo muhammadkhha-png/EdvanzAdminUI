@@ -18,7 +18,7 @@
                placeholder="Name, username, child's name, or 4+ digits of the phone"
                [formControl]="searchControl" />
       </div>
-      @if (lockedTeacherId == null) {
+      @if (lockedTeacherId == null && !supportOnly()) {
       <div class="teacher">
         <app-searchable-select
           [options]="teacherOptions()"

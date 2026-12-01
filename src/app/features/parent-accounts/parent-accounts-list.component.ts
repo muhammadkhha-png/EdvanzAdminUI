@@ -1,3 +1,4 @@
+import { AuthService } from '../../core/services/auth.service';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -47,6 +48,12 @@ const STATES: ParentAccountState[] = ['all', 'following', 'pendingOnly', 'noLink
 export class ParentAccountsListComponent implements OnInit {
   private readonly service = inject(ParentAccountService);
   private readonly teacherService = inject(TeacherService);
+  /**
+   * A console staff account (SupportAdmin, 2026-12-01) works with parent accounts only and may not
+   * list teachers: the teacher picker is not offered and the teacher lookup is never asked for
+   * (the API refuses it, and a 403 would throw the page to /forbidden).
+   */
+  protected readonly supportOnly = inject(AuthService).isSupportOnly;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -112,7 +119,7 @@ export class ParentAccountsListComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    if (this.lockedTeacherId == null) this.teacherService.getTeacherLookup().subscribe((teachers) =>
+    if (this.lockedTeacherId == null && !this.supportOnly()) this.teacherService.getTeacherLookup().subscribe((teachers) =>
       this.teacherOptions.set(teachers.map((t) => ({ value: t.id, label: t.fullName }))),
     );
 

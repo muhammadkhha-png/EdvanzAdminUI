@@ -184,6 +184,7 @@ interface NavGroup {
 })
 export class SidebarComponent {
   private readonly console = inject(AdminConsoleService);
+  private readonly auth = inject(AuthService);
 
   /**
    * Approval counts, fetched once when the shell mounts.
@@ -196,12 +197,16 @@ export class SidebarComponent {
   protected readonly pending = signal<ConsolePending | null>(null);
 
   constructor() {
-    // SuperAdmin-only endpoint. A non-admin gets a 403 and simply no badges, which is
-    // the same as the links they cannot see anyway.
-    this.console.getPending().subscribe({
-      next: (p) => this.pending.set(p),
-      error: () => this.pending.set(null),
-    });
+    // SuperAdmin-only endpoint, so it is only ASKED by a SuperAdmin (2026-12-01): a 403 here
+    // is turned into a jump to /forbidden by the error interceptor, which would throw a staff
+    // account (SupportAdmin) off the page it just opened. The badged links are SuperAdmin-only
+    // anyway, so nobody else has anything to badge.
+    if (this.auth.hasRole('SuperAdmin')) {
+      this.console.getPending().subscribe({
+        next: (p) => this.pending.set(p),
+        error: () => this.pending.set(null),
+      });
+    }
   }
 
   /** The count for one entry, or null when there is nothing waiting — an empty queue
@@ -219,8 +224,6 @@ export class SidebarComponent {
 
     return count > 0 ? count : null;
   }
-
-  private readonly auth = inject(AuthService);
 
   readonly open = input(false);
   readonly navigate = output<void>();
@@ -240,11 +243,14 @@ export class SidebarComponent {
     {
       title: 'Accounts',
       items: [
-        { label: 'Centers', icon: '🏢', route: '/centers' },
-        { label: 'Assistants', icon: '🧑‍💼', route: '/assistants' },
-        { label: 'Students', icon: '🎓', route: '/students' },
-        { label: 'Student accounts', icon: '🪪', route: '/student-accounts' },
-        { label: 'Parent accounts', icon: '👪', route: '/parent-accounts', roles: ['SuperAdmin'] },
+        // Centers, Assistants and Students (teachers' rosters) are teacher data: SuperAdmin
+        // only. They had no role before 2026-12-01 because every console login was a SuperAdmin.
+        { label: 'Centers', icon: '🏢', route: '/centers', roles: ['SuperAdmin'] },
+        { label: 'Assistants', icon: '🧑‍💼', route: '/assistants', roles: ['SuperAdmin'] },
+        { label: 'Students', icon: '🎓', route: '/students', roles: ['SuperAdmin'] },
+        // The two screens a console staff account (SupportAdmin) works in.
+        { label: 'Student accounts', icon: '🪪', route: '/student-accounts', roles: ['SuperAdmin', 'SupportAdmin'] },
+        { label: 'Parent accounts', icon: '👪', route: '/parent-accounts', roles: ['SuperAdmin', 'SupportAdmin'] },
       ],
     },
     {
@@ -276,6 +282,7 @@ export class SidebarComponent {
     {
       title: 'System',
       items: [
+        { label: 'Staff accounts', icon: '🔑', route: '/staff-accounts', roles: ['SuperAdmin'] },
         { label: 'Sales', icon: '◆', route: '/sales', roles: ['SuperAdmin'] },
         { label: 'Watch checks', icon: '≠', route: '/watch-checks', roles: ['SuperAdmin'] },
         { label: 'App version', icon: '📱', route: '/app-version', roles: ['SuperAdmin'] },
