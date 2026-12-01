@@ -10,6 +10,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TeacherService } from '../../../core/services/teacher.service';
 import { ToastService } from '../../../core/services/toast.service';
 import {
+  AdminUpdateAccountIdentityRequest,
   CreateTeacherSignUpRequest,
   SubjectDto,
 } from '../../../core/models/teacher.model';
@@ -25,10 +26,15 @@ type UiLang = 'en' | 'ar';
 const MSG: Record<UiLang, Record<string, string>> = {
   en: {
     titleNew: 'New teacher',
-    titleEdit: 'Teacher details',
+    titleEdit: 'Edit teacher',
     back: 'Back to list',
     editNote:
-      'Edit functionality requires a PUT /api/teacher/{id}/profile endpoint. Use the Subscription and Modules tabs to manage access.',
+      'Change the name, login name or phone and press Save. The teacher stays signed in; a new login name works from their next sign-in. Subscription and modules are on the teacher record tabs.',
+    save: 'Save changes',
+    saving: 'Saving…',
+    savedOk: 'Saved — the teacher details were updated.',
+    emailReadOnly: 'Email cannot be changed here.',
+    invalidUsername: '4 to 50 characters, no spaces.',
     fullName: 'Full name',
     username: 'Username',
     email: 'Email',
@@ -67,10 +73,15 @@ const MSG: Record<UiLang, Record<string, string>> = {
   },
   ar: {
     titleNew: 'مدرّس جديد',
-    titleEdit: 'بيانات المدرّس',
+    titleEdit: 'تعديل المدرّس',
     back: 'رجوع للقائمة',
     editNote:
-      'التعديل يحتاج endpoint من نوع PUT /api/teacher/{id}/profile. استخدم تبويبات الاشتراك والوحدات لإدارة الصلاحيات.',
+      'غيّر الاسم أو اسم الدخول أو رقم الموبايل ودوس حفظ. المدرّس هيفضل داخل؛ اسم الدخول الجديد يشتغل من أول مرة يسجّل فيها دخول. الاشتراك والوحدات في تبويبات ملف المدرّس.',
+    save: 'حفظ التعديلات',
+    saving: 'بيحفظ…',
+    savedOk: 'اتحفظ — بيانات المدرّس اتعدلت.',
+    emailReadOnly: 'الإيميل مايتغيرش من هنا.',
+    invalidUsername: 'من 4 لـ 50 حرف ومن غير مسافات.',
     fullName: 'الاسم بالكامل',
     username: 'اسم المستخدم',
     email: 'البريد الإلكتروني',
@@ -153,7 +164,9 @@ const MSG: Record<UiLang, Record<string, string>> = {
                 <input id="username" class="form-control" formControlName="username"
                   [class.is-invalid]="invalid('username')" />
                 @if (invalid('username')) {
-                  <div class="invalid-feedback">{{ t('reqUsername') }}</div>
+                  <div class="invalid-feedback">
+                    {{ form.controls.username.hasError('required') ? t('reqUsername') : t('invalidUsername') }}
+                  </div>
                 }
               </div>
 
@@ -163,6 +176,9 @@ const MSG: Record<UiLang, Record<string, string>> = {
                   [class.is-invalid]="invalid('email')" />
                 @if (invalid('email')) {
                   <div class="invalid-feedback">{{ t('invalidEmail') }}</div>
+                }
+                @if (isEdit()) {
+                  <div class="form-text">{{ t('emailReadOnly') }}</div>
                 }
               </div>
 
@@ -263,6 +279,15 @@ const MSG: Record<UiLang, Record<string, string>> = {
               }
             </div>
 
+            @if (isEdit()) {
+              <div class="d-flex justify-content-end gap-2 pt-4">
+                <a routerLink="/teachers" class="btn btn-outline-secondary">{{ t('cancel') }}</a>
+                <button type="submit" class="btn btn-primary"
+                  [disabled]="submitting() || !loaded() || form.pristine">
+                  {{ submitting() ? t('saving') : t('save') }}
+                </button>
+              </div>
+            }
             @if (!isEdit()) {
               <div class="d-flex justify-content-end gap-2 pt-4">
                 <a routerLink="/teachers" class="btn btn-outline-secondary">{{ t('cancel') }}</a>
@@ -300,12 +325,16 @@ export class TeacherFormComponent implements OnInit {
   protected readonly subjectsFailed = signal(false);
 
   private teacherId: string | null = null;
+  /** Edit mode: the account's Users.Id and the values as loaded, to send only what changed. */
+  private userId: number | null = null;
+  private original = { fullName: '', username: '', phoneNumber: '' };
+  protected readonly loaded = signal(false);
   private idImage: File | null = null;
 
   protected readonly form = this.fb.nonNullable.group(
     {
       fullName: ['', [Validators.required, Validators.maxLength(120)]],
-      username: ['', [Validators.required]],
+      username: ['', [Validators.required, Validators.minLength(4), Validators.maxLength(50), Validators.pattern(/^\S+$/)]],
       email: ['', [Validators.email]],
       phoneNumber: ['', [Validators.required, Validators.pattern(TeacherFormComponent.EG_PHONE_PATTERN)]],
       password: ['', [
@@ -338,11 +367,31 @@ export class TeacherFormComponent implements OnInit {
     this.isEdit.set(!!this.teacherId);
 
     if (this.isEdit()) {
-      // Edit mode is view-only for now (no PUT endpoint). Relax create-only controls
-      // so the shared FormGroup does not block the two editable fields.
+      // Edit mode saves name, login name and phone through PUT /api/admin/accounts/{userId}/identity.
+      // Relax create-only controls so the shared FormGroup does not block those fields.
       this.relaxCreateOnlyValidators();
+      this.form.controls.email.disable();
       this.teacherService.getTeacherById(+this.teacherId!).subscribe((teacher) => {
-        this.form.patchValue({ fullName: teacher.fullName, phoneNumber: teacher.phoneNumber ?? '' });
+        this.userId = teacher.userId;
+        this.original = {
+          fullName: teacher.fullName ?? '',
+          username: teacher.username ?? '',
+          phoneNumber: teacher.phoneNumber ?? '',
+        };
+        // An older server does not return the login name: keep the field optional then, so the
+        // admin can still save a name or phone change without it.
+        if (!teacher.username) {
+          this.form.controls.username.clearValidators();
+          this.form.controls.username.updateValueAndValidity();
+        }
+        // Phone is optional on an account; an existing phone-less teacher must still be savable.
+        if (!teacher.phoneNumber) {
+          this.form.controls.phoneNumber.setValidators([Validators.pattern(TeacherFormComponent.EG_PHONE_PATTERN)]);
+          this.form.controls.phoneNumber.updateValueAndValidity();
+        }
+        this.form.patchValue({ ...this.original, email: teacher.email ?? '' });
+        this.form.markAsPristine();
+        this.loaded.set(true);
       });
       return;
     }
@@ -436,7 +485,43 @@ export class TeacherFormComponent implements OnInit {
       return;
     }
     this.submitting.set(true);
-    this.create();
+    if (this.isEdit()) this.saveEdit();
+    else this.create();
+  }
+
+  /** Sends only the fields that differ from what was loaded (omitted = unchanged on the server). */
+  private saveEdit(): void {
+    if (this.userId == null) { this.submitting.set(false); return; }
+    const raw = this.form.getRawValue();
+    const fullName = raw.fullName.trim();
+    const username = raw.username.trim();
+    const phone = raw.phoneNumber.trim();
+    const body: AdminUpdateAccountIdentityRequest = {};
+    if (fullName !== this.original.fullName) body.fullName = fullName;
+    if (username && username !== this.original.username) body.username = username;
+    if (phone !== this.original.phoneNumber) {
+      if (phone) body.phoneNumber = phone;
+      else body.clearPhoneNumber = true;
+    }
+    if (Object.keys(body).length === 0) {
+      this.form.markAsPristine();
+      this.submitting.set(false);
+      return;
+    }
+    this.teacherService.updateAccountIdentity(this.userId, body, this.uiLang()).subscribe({
+      next: (res) => {
+        const d = res.data;
+        if (d) {
+          this.original = { fullName: d.fullName, username: d.username, phoneNumber: d.phoneNumber ?? '' };
+          this.form.patchValue(this.original);
+        }
+        this.form.markAsPristine();
+        this.submitting.set(false);
+        this.toast.success(res.message ?? this.t('savedOk'));
+      },
+      // Interceptor surfaces the localized backend message (e.g. which account holds the phone).
+      error: () => this.submitting.set(false),
+    });
   }
 
   private create(): void {
