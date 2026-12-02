@@ -62,6 +62,8 @@ export interface TeacherProfile {
   userId: number;
   teacherCode: string;
   fullName: string;
+  /** Login name — returned to the SuperAdmin only (2026-12-01); absent on older servers. */
+  username?: string | null;
   email?: string;
   phoneNumber?: string;
   /** "Students in account" — every student the teacher adds and manages. Not priced. */
@@ -215,4 +217,22 @@ export interface DashboardSummary {
 export interface TeacherLookupItem {
   id: number;
   fullName: string;
+}
+
+// ── Admin edit of an account's name / login name / phone (2026-12-01) ────────
+/** PUT /api/admin/accounts/{userId}/identity — omitted field = unchanged. */
+export interface AdminUpdateAccountIdentityRequest {
+  fullName?: string;
+  username?: string;
+  phoneNumber?: string;
+  clearPhoneNumber?: boolean;
+}
+
+export interface AdminAccountIdentity {
+  userId: number;
+  userType: string;
+  fullName: string;
+  username: string;
+  phoneNumber?: string | null;
+  changed: string[];
 }

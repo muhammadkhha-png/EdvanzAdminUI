@@ -6,7 +6,9 @@ import { skipGlobalLoading } from '../interceptors/loading-context';
 import { ApiResult } from '../models/api-result.model';
 import { PaginatedResponse } from '../models/paginated-response.model';
 import {
+  AdminAccountIdentity,
   AdminSetCapacityRequest,
+  AdminUpdateAccountIdentityRequest,
   BillingStartReconcileResult,
   CapacityAdjustResult,
   CreateTeacherSignUpRequest,
@@ -101,6 +103,22 @@ export class TeacherService {
   }
 
   /** POST /api/Auth/sign-up (multipart/form-data). Browser sets the boundary. */
+  /**
+   * PUT /api/admin/accounts/{userId}/identity — SuperAdmin edit of name, login name and phone
+   * (works for any account type). A taken login name or phone answers 409 naming the holder.
+   */
+  updateAccountIdentity(
+    userId: number,
+    body: AdminUpdateAccountIdentityRequest,
+    lang: 'en' | 'ar' = 'en',
+  ): Observable<ApiResult<AdminAccountIdentity>> {
+    return this.http.put<ApiResult<AdminAccountIdentity>>(
+      `${this.base}/admin/accounts/${userId}/identity`,
+      body,
+      { headers: { 'Accept-Language': lang } },
+    );
+  }
+
   createTeacher(req: CreateTeacherSignUpRequest, lang: 'en' | 'ar' = 'en'): Observable<ApiResult<string | null>> {
     const form = new FormData();
     form.append('userType', req.userType);

@@ -1,3 +1,4 @@
+import { AuthService } from '../../../core/services/auth.service';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -74,6 +75,12 @@ const DEFAULT_PAGE_SIZE = 10;
 export class StudentAccountsListComponent implements OnInit {
   private readonly studentAccountService = inject(StudentAccountService);
   private readonly teacherService = inject(TeacherService);
+  /**
+   * A console staff account (SupportAdmin, 2026-12-01) may not list teachers: no teacher picker,
+   * and the teacher lookup is never asked for (the API refuses it with a 403, which the error
+   * interceptor would turn into a jump to /forbidden).
+   */
+  protected readonly supportOnly = inject(AuthService).isSupportOnly;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -129,7 +136,7 @@ export class StudentAccountsListComponent implements OnInit {
   private appliedSearch = '';
 
   ngOnInit(): void {
-    this.loadTeacherLookup();
+    if (!this.supportOnly()) this.loadTeacherLookup();
 
     // URL → state. Global search lands here with ?q=<code>&account=<id>; the list honours both.
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((q) => {
