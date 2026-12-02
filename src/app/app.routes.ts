@@ -108,6 +108,15 @@ export const APP_ROUTES: Routes = [
           ),
       },
       {
+        path: 'promotions',
+        canActivate: [permissionGuard],
+        data: { roles: ['SuperAdmin'] },
+        loadChildren: () =>
+          import('./features/promotions/promotions.routes').then(
+            (m) => m.PROMOTIONS_ROUTES,
+          ),
+      },
+      {
         path: 'sales',
         canActivate: [permissionGuard],
         data: { breadcrumb: 'Sales', roles: ['SuperAdmin'] },

@@ -13,7 +13,7 @@ import {
   standalone: true,
   template: `
     <div class="backdrop" (click)="closed.emit()" aria-hidden="true"></div>
-    <aside #panel class="panel" role="dialog" aria-modal="true" [attr.aria-label]="title()" tabindex="-1">
+    <aside #panel class="panel" [class.wide]="wide()" role="dialog" aria-modal="true" [attr.aria-label]="title()" tabindex="-1">
       <header class="head">
         <h2 class="title">{{ title() }}</h2>
         <button type="button" class="close" (click)="closed.emit()" aria-label="Close">✕</button>
@@ -27,6 +27,7 @@ import {
     .panel { position: absolute; inset-block: 0; inset-inline-end: 0; width: min(560px, 100vw);
       display: flex; flex-direction: column; background: var(--paper); box-shadow: var(--lift-modal);
       animation: in .2s cubic-bezier(.23, 1, .32, 1); outline: none; }
+    .panel.wide { width: min(1040px, 100vw); }
     .head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
       padding: var(--s-4) var(--s-5); border-bottom: 1px solid var(--rule); background: var(--surface); }
     .title { margin: 0; font-size: var(--t-md); font-weight: 700; color: var(--ink); }
@@ -37,11 +38,13 @@ import {
     .body { flex: 1; overflow-y: auto; padding: var(--s-5); }
     @keyframes in { from { transform: translateX(24px); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
-    @media (max-width: 640px) { .panel { width: 100vw; } .body { padding: var(--s-4); } }
+    @media (max-width: 640px) { .panel, .panel.wide { width: 100vw; } .body { padding: var(--s-4); } }
   `],
 })
 export class SlideOverComponent implements AfterViewInit, OnDestroy {
   readonly title = input.required<string>();
+  /** Opt-in wider panel (a form beside its live preview). Default width is unchanged. */
+  readonly wide = input(false);
   readonly closed = output<void>();
 
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');

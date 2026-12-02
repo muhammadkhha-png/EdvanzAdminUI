@@ -1,0 +1,220 @@
+<app-slide-over [title]="isNew() ? 'New ad' : 'Edit ad'" [wide]="true" (closed)="requestClose()">
+  <div class="layout">
+    <form class="form" novalidate (ngSubmit)="save()">
+      @if (promotion(); as p) {
+        <section class="block status">
+          <div class="status-row">
+            <app-status-pill [label]="stateView(p.state).label" [tone]="stateView(p.state).tone" />
+            <span class="muted small">{{ formatLocal(p.startsAtUtc) }} → {{ formatLocal(p.endsAtUtc) }}</span>
+          </div>
+          <div class="kpis">
+            <app-kpi-tile [value]="p.views" [label]="p.views === 1 ? 'person saw it' : 'people saw it'" />
+            <app-kpi-tile [value]="p.whatsAppTaps" [label]="p.whatsAppTaps === 1 ? 'WhatsApp tap' : 'WhatsApp taps'" />
+            <app-kpi-tile [value]="p.dismisses" [label]="p.dismisses === 1 ? 'person closed it' : 'people closed it'" />
+          </div>
+          <p class="muted small">Each count is distinct people, not taps. Switch the ad on or off from the list.</p>
+        </section>
+      } @else {
+        <p class="muted small intro">A new ad is saved <strong>Off</strong>. Nobody sees it until you switch it on from the list.</p>
+      }
+
+      <!-- Picture -->
+      <section class="block">
+        <h3 class="h">Picture <span class="opt">optional</span></h3>
+        <div class="pic">
+          @if (imageSrc()) {
+            <img class="thumb" [src]="imageSrc()" alt="Ad picture" />
+          } @else {
+            <div class="thumb empty" aria-hidden="true">16:9</div>
+          }
+          <div class="pic-actions">
+            <label class="btn btn-sm btn-outline-primary file-btn" [class.disabled]="imageUploading()">
+              <input type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden"
+                     [disabled]="imageUploading()" (change)="onPick($event)" />
+              {{ imageFileId() ? 'Change picture' : 'Choose picture' }}
+            </label>
+            @if (imageFileId() && !imageUploading()) {
+              <button type="button" class="btn btn-sm btn-link" (click)="removeImage()">Remove picture</button>
+            }
+            @if (imageUploading()) {
+              <span class="muted small" role="status"><span class="spinner-sm"></span> Uploading…</span>
+            } @else if (imageName()) {
+              <span class="muted small">{{ imageName() }} — uploaded, saved with the ad</span>
+            }
+            <span class="muted small">JPG, PNG or WebP, under 2 MB. Shown 16:9 (e.g. 1280×720).</span>
+          </div>
+        </div>
+        @if (imageError()) { <p class="field-error" role="alert">{{ imageError() }}</p> }
+        @if (imageNote()) { <p class="field-note">{{ imageNote() }}</p> }
+      </section>
+
+      <!-- Text -->
+      <section class="block">
+        <h3 class="h">Text (Arabic)</h3>
+        <div class="field">
+          <label for="adTitle" class="form-label">Title <span class="req">required</span></label>
+          <input id="adTitle" name="title" type="text" class="form-control" dir="rtl" lang="ar"
+                 [(ngModel)]="f.title" [attr.aria-invalid]="!!err('title')" aria-describedby="adTitleHelp" />
+          <div id="adTitleHelp" class="help">
+            @if (err('title')) { <span class="field-error">{{ err('title') }}</span> }
+            <span class="count" [class.over]="f.title.trim().length > limits.title">{{ f.title.trim().length }} / {{ limits.title }}</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="adBody" class="form-label">Body <span class="opt">optional</span></label>
+          <textarea id="adBody" name="body" rows="4" class="form-control" dir="rtl" lang="ar"
+                    [(ngModel)]="f.body" [attr.aria-invalid]="!!err('body')" aria-describedby="adBodyHelp"></textarea>
+          <div id="adBodyHelp" class="help">
+            @if (err('body')) { <span class="field-error">{{ err('body') }}</span> }
+            @else { <span class="muted">The card shows 2 lines, then «اقرا أكتر». The popup shows it all.</span> }
+            <span class="count" [class.over]="f.body.trim().length > limits.body">{{ f.body.trim().length }} / {{ limits.body }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- How it shows -->
+      <section class="block">
+        <h3 class="h">How it shows</h3>
+        <div class="seg" role="radiogroup" aria-label="How it shows">
+          <label class="seg-opt" [class.on]="f.display === 'Card'">
+            <input type="radio" name="display" value="Card" [(ngModel)]="f.display" />
+            <span><strong>Card</strong><small>In the home screen, after the notifications card. Up to 3 at once.</small></span>
+          </label>
+          <label class="seg-opt" [class.on]="f.display === 'Popup'">
+            <input type="radio" name="display" value="Popup" [(ngModel)]="f.display" />
+            <span><strong>Popup</strong><small>A centre dialog, at most once a day, never over an exam or unsaved work. 1 at once.</small></span>
+          </label>
+        </div>
+        <div class="field">
+          <label for="adPriority" class="form-label">Priority</label>
+          <input id="adPriority" name="priority" type="number" step="1" class="form-control narrow"
+                 [(ngModel)]="f.priority" aria-describedby="adPriorityHelp" />
+          <div id="adPriorityHelp" class="help">
+            @if (err('priority')) { <span class="field-error">{{ err('priority') }}</span> }
+            @else { <span class="muted">When more ads are live than fit, the higher number shows first.</span> }
+          </div>
+        </div>
+      </section>
+
+      <!-- Who -->
+      <section class="block">
+        <h3 class="h" id="audHead">Who sees it <span class="req">at least one</span></h3>
+        <div class="chips" role="group" aria-labelledby="audHead">
+          @for (a of audienceOrder; track a) {
+            <button type="button" class="chip" [class.on]="hasAudience(a)" [attr.aria-pressed]="hasAudience(a)"
+                    (click)="toggleAudience(a)">
+              @if (hasAudience(a)) { <span aria-hidden="true">✓</span> }
+              {{ audienceLabels[a] }}
+            </button>
+          }
+        </div>
+        @if (hasAudience('Teachers')) {
+          <div class="sub-group">
+            <p class="form-label mb-1" id="planHead">Teachers on which plan?</p>
+            <div class="chips" role="group" aria-labelledby="planHead">
+              @for (p of planOrder; track p) {
+                <button type="button" class="chip small" [class.on]="hasPlan(p)" [attr.aria-pressed]="hasPlan(p)"
+                        (click)="togglePlan(p)">
+                  @if (hasPlan(p)) { <span aria-hidden="true">✓</span> }
+                  {{ planLabels[p] }}
+                </button>
+              }
+            </div>
+            <p class="muted small mb-0">{{ f.teacherPlans.length === 0 ? 'None picked = every teacher, whatever their plan.' : 'Only teachers on the picked plans, by their plan on the day.' }}</p>
+          </div>
+        }
+        @if (err('audiences')) { <p class="field-error" role="alert">{{ err('audiences') }}</p> }
+        <p class="muted small mb-0">Reaches: {{ audienceSummary() }}.</p>
+      </section>
+
+      <!-- When -->
+      <section class="block">
+        <h3 class="h">When</h3>
+        <div class="two">
+          <div class="field">
+            <label for="adStart" class="form-label">Starts</label>
+            <input id="adStart" name="startsLocal" type="datetime-local" class="form-control"
+                   [(ngModel)]="f.startsLocal" [attr.aria-invalid]="!!err('schedule')" />
+          </div>
+          <div class="field">
+            <label for="adEnd" class="form-label">Ends</label>
+            <input id="adEnd" name="endsLocal" type="datetime-local" class="form-control"
+                   [(ngModel)]="f.endsLocal" [attr.aria-invalid]="!!err('schedule')" />
+          </div>
+        </div>
+        @if (err('schedule')) { <p class="field-error" role="alert">{{ err('schedule') }}</p> }
+        <p class="muted small mb-0">Times are in this computer's time zone ({{ timeZone }}) and saved as UTC. Up to {{ limits.maxWindowDays }} days.</p>
+      </section>
+
+      <!-- WhatsApp -->
+      <section class="block">
+        <h3 class="h">WhatsApp button <span class="opt">optional</span></h3>
+        <div class="field">
+          <label for="adWaNum" class="form-label">WhatsApp number</label>
+          <input id="adWaNum" name="whatsAppNumber" type="tel" inputmode="numeric" class="form-control narrow" dir="ltr"
+                 placeholder="201001234567" [(ngModel)]="f.whatsAppNumber" [attr.aria-invalid]="!!err('whatsAppNumber')"
+                 aria-describedby="adWaNumHelp" />
+          <div id="adWaNumHelp" class="help">
+            @if (err('whatsAppNumber')) { <span class="field-error">{{ err('whatsAppNumber') }}</span> }
+            @else { <span class="muted">Digits with the country code. Empty = no button.</span> }
+          </div>
+        </div>
+        <div class="field">
+          <label for="adWaText" class="form-label">Message the chat opens with</label>
+          <textarea id="adWaText" name="whatsAppText" rows="2" class="form-control" dir="rtl" lang="ar"
+                    [(ngModel)]="f.whatsAppText" [attr.aria-invalid]="!!err('whatsAppText')" aria-describedby="adWaTextHelp"></textarea>
+          <div id="adWaTextHelp" class="help">
+            @if (err('whatsAppText')) { <span class="field-error">{{ err('whatsAppText') }}</span> }
+            <span class="count" [class.over]="f.whatsAppText.trim().length > limits.whatsAppText">{{ f.whatsAppText.trim().length }} / {{ limits.whatsAppText }}</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="adCta" class="form-label">Button label</label>
+          <input id="adCta" name="ctaLabel" type="text" class="form-control narrow" dir="rtl" lang="ar"
+                 placeholder="اعرف أكتر" [(ngModel)]="f.ctaLabel" [attr.aria-invalid]="!!err('ctaLabel')" aria-describedby="adCtaHelp" />
+          <div id="adCtaHelp" class="help">
+            @if (err('ctaLabel')) { <span class="field-error">{{ err('ctaLabel') }}</span> }
+            @else { <span class="muted">Empty = «اعرف أكتر».</span> }
+            <span class="count" [class.over]="f.ctaLabel.trim().length > limits.cta">{{ f.ctaLabel.trim().length }} / {{ limits.cta }}</span>
+          </div>
+        </div>
+      </section>
+
+      @if (serverError(); as se) {
+        <div class="callout" role="alert">
+          <p>{{ se.text }}</p>
+          @if (se.code === 'PromotionChangedByOther') {
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="loadLatest()">Load the latest version</button>
+          }
+        </div>
+      }
+
+      <div class="savebar">
+        @if (submitted() && missingCount() > 0) {
+          <span class="field-error" role="status">{{ missingCount() === 1 ? '1 thing to fix above' : missingCount() + ' things to fix above' }}</span>
+        }
+        @if (!isNew()) {
+          <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="saving() || deleting()" (click)="remove()">
+            @if (deleting()) { <span class="spinner-sm"></span> Deleting… } @else { Delete }
+          </button>
+        }
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="requestClose()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || imageUploading()">
+          @if (saving()) { <span class="spinner-sm"></span> Saving… } @else { {{ isNew() ? 'Create ad (Off)' : 'Save changes' }} }
+        </button>
+      </div>
+    </form>
+
+    <aside class="preview" aria-label="Live preview">
+      <h3 class="h">Live preview</h3>
+      <app-promotion-preview
+        [title]="f.title"
+        [body]="f.body"
+        [ctaLabel]="f.ctaLabel"
+        [imageSrc]="imageSrc()"
+        [whatsAppNumber]="f.whatsAppNumber"
+        [display]="f.display" />
+    </aside>
+  </div>
+</app-slide-over>

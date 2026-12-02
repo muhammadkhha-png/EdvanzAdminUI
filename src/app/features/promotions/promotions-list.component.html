@@ -1,0 +1,86 @@
+<div class="page-header head">
+  <div>
+    <h2 class="h4 mb-1">Ads</h2>
+    <p class="text-muted mb-0">Cards and popups the app shows to teachers, assistants, students and parents. A new ad starts Off. The app shows ads only while the server switch Promotions__Enabled is on.</p>
+  </div>
+  <button type="button" class="btn btn-primary new-btn" (click)="openNew()">+ New ad</button>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <app-filter-chips [options]="chips()" [value]="filter()" ariaLabel="Ad state" (valueChange)="onFilter($event)" />
+
+    @if (loaded() && items().length > 0) {
+      <app-list-summary [shown]="visible().length" [total]="items().length" [loading]="loading()"
+                        [filtered]="filter() !== 'all'" noun="ads" nounOne="ad" />
+    }
+
+    @if (!loaded() && loading()) {
+      <app-skeleton-rows [rows]="5" />
+    } @else if (failed() && items().length === 0) {
+      <div class="load-failed" role="alert">
+        <p class="mb-2">{{ failed() }}</p>
+        <button type="button" class="btn btn-outline-primary btn-sm" (click)="load()">Try again</button>
+      </div>
+    } @else if (items().length === 0) {
+      <app-empty-state icon="📣" title="No ads yet"
+                       message="Create the first one with “New ad”. It stays Off until you switch it on." />
+    } @else if (visible().length === 0) {
+      <app-empty-state icon="📣" title="No ad in this state"
+                       message="Pick another state above, or All." />
+    } @else {
+      @if (failed()) {
+        <p class="stale" role="alert">{{ failed() }} The list below may be out of date.
+          <button type="button" class="btn btn-link btn-sm p-0" (click)="load()">Try again</button></p>
+      }
+      <div class="table-responsive" [class.refreshing]="loading()">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th scope="col">Ad</th>
+              <th scope="col">Who sees it</th>
+              <th scope="col">When (your time)</th>
+              <th scope="col">State</th>
+              <th scope="col" class="text-end">Saw · WhatsApp · Closed</th>
+              <th scope="col" class="text-end">On / off</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of visible(); track p.id) {
+              <tr class="row-link" tabindex="0" role="button" [attr.aria-label]="'Edit ' + p.title"
+                  (click)="open(p)" (keydown.enter)="open(p)" (keydown.space)="$event.preventDefault(); open(p)">
+                <td>
+                  <div class="fw-medium ad-title" dir="auto">{{ p.title }}</div>
+                  <div class="sub">{{ p.display === 'Card' ? 'Home card' : 'Popup' }}@if (p.imageFileId) { · with picture }@if (p.whatsAppNumber) { · WhatsApp }@if (p.priority !== 0) { · priority {{ p.priority }} }</div>
+                </td>
+                <td class="aud">{{ audienceText(p) }}</td>
+                <td class="text-nowrap when">
+                  <div>{{ formatLocal(p.startsAtUtc) }}</div>
+                  <div class="sub">to {{ formatLocal(p.endsAtUtc) }}</div>
+                </td>
+                <td><app-status-pill [label]="stateView(p.state).label" [tone]="stateView(p.state).tone" /></td>
+                <td class="text-end tnum text-nowrap" [attr.aria-label]="p.views + ' saw it, ' + p.whatsAppTaps + ' tapped WhatsApp, ' + p.dismisses + ' closed it'">
+                  {{ p.views }} · {{ p.whatsAppTaps }} · {{ p.dismisses }}
+                </td>
+                <td class="text-end">
+                  <button type="button" class="switch" role="switch" [attr.aria-checked]="p.isEnabled"
+                          [attr.aria-label]="(p.isEnabled ? 'Switch off ' : 'Switch on ') + p.title"
+                          [disabled]="isToggling(p.id)" (click)="toggle(p, $event)" (keydown.enter)="$event.stopPropagation()"
+                          (keydown.space)="$event.stopPropagation()">
+                    <span class="track" [class.on]="p.isEnabled"><span class="knob"></span></span>
+                    <span class="switch-label">{{ isToggling(p.id) ? '…' : p.isEnabled ? 'On' : 'Off' }}</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+@if (openKey() === 'new' || openPromotion()) {
+  <app-promotion-form-panel [promotion]="openPromotion()" (closed)="closePanel()" (saved)="onSaved($event)"
+                            (deleted)="onDeleted($event)" (reloadRequested)="load()" />
+}

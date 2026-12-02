@@ -21,6 +21,8 @@ export const FEATURE_LABELS: Record<string, string> = {
   ParentPortal: 'Parent portal',
   // In-app one-way messages to students (added 2026-09-28) — distinct from the WhatsApp "Messaging".
   Announcements: 'Messages to students',
+  // Server-run ads in the app (added 2026-12-02; admin route /promotions). Not a plan module.
+  Promotions: 'Ads',
 };
 
 /** How often the account is worked. */
