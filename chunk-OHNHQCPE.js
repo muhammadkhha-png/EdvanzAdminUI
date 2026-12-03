@@ -1,0 +1,1 @@
+var s={Students:"Students",Sessions:"Classes",Attendance:"Attendance",Payments:"Payments",EventPayments:"Event payments",Videos:"Videos",OnlineExams:"Online exams",ExamsHomework:"Exams & homework",Messaging:"Messaging",ParentPortal:"Parent portal",Announcements:"Messages to students",Promotions:"Ads",WhatsAppTemplates:"WhatsApp texts"};export{s as a};
