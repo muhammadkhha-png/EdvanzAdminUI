@@ -188,6 +188,15 @@ export const APP_ROUTES: Routes = [
           ).then((m) => m.TeacherIndependenceRequestsComponent),
       },
       {
+        path: 'whatsapp-templates',
+        canActivate: [permissionGuard],
+        data: { breadcrumb: 'WhatsApp texts', roles: ['SuperAdmin'] },
+        loadComponent: () =>
+          import('./features/whatsapp-templates/whatsapp-templates.component').then(
+            (m) => m.WhatsAppTemplatesComponent,
+          ),
+      },
+      {
         path: 'app-version',
         canActivate: [permissionGuard],
         data: { breadcrumb: 'App version', roles: ['SuperAdmin'] },

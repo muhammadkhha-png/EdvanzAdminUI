@@ -23,6 +23,8 @@ export const FEATURE_LABELS: Record<string, string> = {
   Announcements: 'Messages to students',
   // Server-run ads in the app (added 2026-12-02; admin route /promotions). Not a plan module.
   Promotions: 'Ads',
+  // SuperAdmin-editable WhatsApp texts to parents (added 2026-12-03; admin route /whatsapp-templates). Not a plan module.
+  WhatsAppTemplates: 'WhatsApp texts',
 };
 
 /** How often the account is worked. */

@@ -1,3 +1,4 @@
+import { FEATURE_LABELS } from '../../shared/utils/feature-labels';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -285,6 +286,7 @@ export class SidebarComponent {
         { label: 'Staff accounts', icon: '🔑', route: '/staff-accounts', roles: ['SuperAdmin'] },
         { label: 'Sales', icon: '◆', route: '/sales', roles: ['SuperAdmin'] },
         { label: 'Ads', icon: '📣', route: '/promotions', roles: ['SuperAdmin'] },
+        { label: FEATURE_LABELS['WhatsAppTemplates'], icon: '💬', route: '/whatsapp-templates', roles: ['SuperAdmin'] },
         { label: 'Watch checks', icon: '≠', route: '/watch-checks', roles: ['SuperAdmin'] },
         { label: 'App version', icon: '📱', route: '/app-version', roles: ['SuperAdmin'] },
       ],
