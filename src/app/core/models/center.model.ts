@@ -118,6 +118,8 @@ export interface ActivateCenterSubscriptionRequest extends CenterQuota {
   centerId: number;
   durationDays?: number;
   note?: string;
+  /** API 2026-12-05: 'Paid' (default when omitted) or 'FreeTrial'. A free trial records no price. */
+  periodType?: 'Paid' | 'FreeTrial';
 }
 
 /**
