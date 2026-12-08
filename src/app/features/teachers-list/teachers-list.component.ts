@@ -10,7 +10,8 @@ import {
 } from '../../core/services/admin-insights.service';
 import { ToastService } from '../../core/services/toast.service';
 import { TeacherRowDetailComponent } from './teacher-row-detail.component';
-import { FEATURE_LABELS } from '../../shared/utils/feature-labels';
+import { FEATURE_LABELS, LOCATION_LABELS } from '../../shared/utils/feature-labels';
+import { GovernorateSelectComponent } from '../../shared/components/governorate-select/governorate-select.component';
 import { formatDate, timeAgo } from '../../shared/utils/time-format';
 
 const PAGE_SIZE = 25;
@@ -31,7 +32,7 @@ const PAGE_SIZE = 25;
 @Component({
   selector: 'app-teachers-list',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, TeacherRowDetailComponent],
+  imports: [ReactiveFormsModule, RouterLink, TeacherRowDetailComponent, GovernorateSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="head">
@@ -101,6 +102,21 @@ const PAGE_SIZE = 25;
         }
       </select>
 
+      <!-- Location (2026-12-08): governorate is repeatable on the wire; «ناقص المحافظة» is support's call list. -->
+      <app-governorate-select
+        class="gov"
+        [multiple]="true"
+        [formControl]="governorate"
+        [placeholder]="loc.anyGovernorate"
+        [ariaLabel]="loc.governorate"
+      />
+
+      <select [formControl]="missingLocation" [attr.aria-label]="loc.location">
+        <option value="">{{ loc.anyLocation }}</option>
+        <option value="missing">{{ loc.missing }} · {{ loc.missingAr }}</option>
+        <option value="stated">{{ loc.stated }}</option>
+      </select>
+
       <label class="date">
         Registered from
         <input type="date" [formControl]="registeredFrom" />
@@ -147,6 +163,7 @@ const PAGE_SIZE = 25;
           <thead>
             <tr>
               <th scope="col">Teacher</th>
+              <th scope="col">{{ loc.location }}</th>
               <th scope="col">Subscription</th>
               <th scope="col">Subscribed</th>
               <th scope="col">Registered</th>
@@ -187,6 +204,15 @@ const PAGE_SIZE = 25;
                   }
                 </td>
 
+                <td class="loc">
+                  @if (t.governorate) {
+                    <span class="plan">{{ t.governorateName || t.governorate }}</span>
+                    <span class="sub2">{{ t.city || '—' }}</span>
+                  } @else {
+                    <span class="sub2" data-tone="gone">{{ loc.notStated }}</span>
+                  }
+                </td>
+
                 <td>
                   <span class="plan">{{ planLabel(t.planType) }}</span>
                   <!-- The DAY COUNT, never the status band: the band uses a different
@@ -222,7 +248,7 @@ const PAGE_SIZE = 25;
 
               @if (openId() === t.teacherId) {
                 <tr class="detail-row">
-                  <td colspan="10">
+                  <td colspan="11">
                     <app-teacher-row-detail [row]="t" />
                   </td>
                 </tr>
@@ -397,7 +423,7 @@ const PAGE_SIZE = 25;
       }
       table {
         width: 100%;
-        min-width: 1040px;
+        min-width: 1160px;
         border-collapse: collapse;
         font-size: var(--t-sm);
       }
@@ -432,6 +458,13 @@ const PAGE_SIZE = 25;
 
       .who {
         min-width: 220px;
+      }
+      .loc {
+        min-width: 120px;
+      }
+      .gov {
+        flex: 0 1 220px;
+        min-width: 180px;
       }
       .name {
         display: block;
@@ -570,6 +603,7 @@ export class TeachersListComponent {
   protected readonly view = signal<string>('all');
   protected readonly skeleton = [1, 2, 3, 4, 5, 6, 7, 8];
   protected readonly featureKeys = Object.keys(FEATURE_LABELS);
+  protected readonly loc = LOCATION_LABELS;
 
   protected readonly search = new FormControl('', { nonNullable: true });
   protected readonly subscription = new FormControl('', { nonNullable: true });
@@ -581,6 +615,10 @@ export class TeachersListComponent {
   protected readonly registeredTo = new FormControl('', { nonNullable: true });
   protected readonly sortBy = new FormControl('LastActivity', { nonNullable: true });
   protected readonly incompleteFirst = new FormControl(false, { nonNullable: true });
+  /** Governorate codes (several allowed). */
+  protected readonly governorate = new FormControl<string[]>([], { nonNullable: true });
+  /** '' | 'missing' | 'stated' → missingLocation true / false. */
+  protected readonly missingLocation = new FormControl('', { nonNullable: true });
 
   private page = 1;
   private hydrated = false;
@@ -606,7 +644,9 @@ export class TeachersListComponent {
       !!this.neverUsed.value ||
       !!this.salesRepId.value ||
       !!this.registeredFrom.value ||
-      !!this.registeredTo.value,
+      !!this.registeredTo.value ||
+      this.governorate.value.length > 0 ||
+      !!this.missingLocation.value,
   );
 
   constructor() {
@@ -633,6 +673,11 @@ export class TeachersListComponent {
         set(this.registeredFrom, 'from');
         set(this.registeredTo, 'to');
         set(this.sortBy, 'sort');
+        set(this.missingLocation, 'loc');
+        const gov = params.get('gov');
+        if (gov) {
+          this.governorate.setValue(gov.split(',').filter(Boolean), { emitEvent: false });
+        }
         if (params.get('incomplete') === '1') {
           this.incompleteFirst.setValue(true, { emitEvent: false });
         }
@@ -661,6 +706,7 @@ export class TeachersListComponent {
       this.registeredTo,
       this.sortBy,
       this.incompleteFirst,
+      this.missingLocation,
     ];
 
     for (const control of filters) {
@@ -671,6 +717,15 @@ export class TeachersListComponent {
           this.reload();
         });
     }
+
+    // The governorate picker stays open while several are ticked; a short debounce
+    // lets a burst of ticks become one fetch. Compared by content, not by reference.
+    this.governorate.valueChanges
+      .pipe(debounceTime(300), distinctUntilChanged((a, b) => a.join(',') === b.join(',')))
+      .subscribe(() => {
+        this.syncUrl();
+        this.reload();
+      });
   }
 
   protected pickView(key: string): void {
@@ -696,6 +751,8 @@ export class TeachersListComponent {
         to: this.registeredTo.value || null,
         sort: this.sortBy.value === 'LastActivity' ? null : this.sortBy.value,
         incomplete: this.incompleteFirst.value ? '1' : null,
+        gov: this.governorate.value.length ? this.governorate.value.join(',') : null,
+        loc: this.missingLocation.value || null,
       },
       queryParamsHandling: 'merge',
       replaceUrl: true,
@@ -771,6 +828,9 @@ export class TeachersListComponent {
     if (this.registeredFrom.value) q.registeredFrom = this.registeredFrom.value;
     if (this.registeredTo.value) q.registeredTo = this.registeredTo.value;
     if (this.incompleteFirst.value) q.incompleteFirst = true;
+    if (this.governorate.value.length) q.governorate = [...this.governorate.value];
+    if (this.missingLocation.value === 'missing') q.missingLocation = true;
+    else if (this.missingLocation.value === 'stated') q.missingLocation = false;
     if (this.sortBy.value !== 'LastActivity') {
       q.sortBy = this.sortBy.value as UsageQuery['sortBy'];
       q.sortDirection = this.sortBy.value === 'Name' ? 'Asc' : 'Desc';
@@ -812,9 +872,11 @@ export class TeachersListComponent {
       this.salesRepId,
       this.registeredFrom,
       this.registeredTo,
+      this.missingLocation,
     ]) {
       c.setValue('', { emitEvent: false });
     }
+    this.governorate.setValue([], { emitEvent: false });
     this.syncUrl();
     this.reload();
   }

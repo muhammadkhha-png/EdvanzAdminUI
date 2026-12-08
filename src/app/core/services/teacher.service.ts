@@ -21,6 +21,7 @@ import {
   TeacherProfile,
   UpdateTeacherProfileRequest,
 } from '../models/teacher.model';
+import { UpdateLocationRequest } from '../models/governorate.model';
 
 @Injectable({ providedIn: 'root' })
 export class TeacherService {
@@ -137,8 +138,28 @@ export class TeacherService {
     if (req.customSubject) form.append('customSubject', req.customSubject.trim());
     for (const id of req.subjectIds) form.append('subjectIds', String(id));
     if (req.idImage) form.append('idImage', req.idImage, req.idImage.name);
+    // Location (2026-12-08): both or neither — the server refuses one without the other.
+    if (req.governorate && req.city) {
+      form.append('governorate', req.governorate);
+      form.append('city', req.city.trim());
+    }
 
     return this.http.post<ApiResult<string | null>>(`${this.base}/Auth/sign-up`, form, {
+      headers: { 'Accept-Language': lang },
+    });
+  }
+
+  /**
+   * PUT /api/teacher/{id}/location — SuperAdmin sets a teacher's governorate + city
+   * (2026-12-08). null / omitted = unchanged; "" for BOTH clears (SuperAdmin only).
+   * Returns the updated profile; `message` is the server's «اتحفظ — {governorate}، {city}».
+   */
+  updateTeacherLocation(
+    teacherId: number,
+    body: UpdateLocationRequest,
+    lang: 'en' | 'ar' = 'en',
+  ): Observable<ApiResult<TeacherProfile>> {
+    return this.http.put<ApiResult<TeacherProfile>>(`${this.base}/teacher/${teacherId}/location`, body, {
       headers: { 'Accept-Language': lang },
     });
   }

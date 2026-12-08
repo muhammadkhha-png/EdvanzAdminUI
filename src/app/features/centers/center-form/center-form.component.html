@@ -94,6 +94,39 @@
             <option value="ar">العربية</option>
           </select>
         </div>
+
+        <!-- The centre account's own location (optional here; the centre app asks for it). -->
+        <div class="col-md-6">
+          <label class="form-label" for="centerGovernorate">{{ loc.governorate }} <span class="text-muted">(optional)</span></label>
+          <app-governorate-select
+            inputId="centerGovernorate"
+            formControlName="governorate"
+            [placeholder]="'Pick the governorate'"
+            [clearLabel]="'No governorate'"
+            [invalid]="locationError() !== null && form.hasError('governorateRequired')"
+          />
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label" for="centerCity">{{ loc.city }} · <span lang="ar">{{ loc.cityAr }}</span> <span class="text-muted">(optional)</span></label>
+          <input
+            id="centerCity"
+            class="form-control"
+            formControlName="city"
+            maxlength="60"
+            placeholder="e.g. Mansoura"
+            [class.is-invalid]="locationError() !== null && !form.hasError('governorateRequired')"
+          />
+        </div>
+
+        @if (locationError(); as err) {
+          <div class="col-12">
+            <div class="text-danger small" role="alert">{{ err }}</div>
+          </div>
+        }
+        <div class="col-12">
+          <div class="form-text">Where the centre is. Give both or neither — the centre app asks for it if left empty.</div>
+        </div>
       </div>
 
       <div class="d-flex justify-content-end gap-2 pt-4">

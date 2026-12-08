@@ -73,6 +73,13 @@ export interface TeacherUsage {
   subscriptionEndDate: string | null;
   planType: string | null;
   salesRepId: number | null;
+  // ── Location (2026-12-08) — null when not stated; absent on an older server ──
+  /** Governorate wire code (e.g. "Dakahlia"). */
+  governorate?: string | null;
+  /** Governorate name in the request's Accept-Language. */
+  governorateName?: string | null;
+  /** City or town. */
+  city?: string | null;
   salesRepName: string | null;
   acquisitionSource: string | null;
 
@@ -334,6 +341,10 @@ export interface UsageQuery {
    * not a filter: nobody disappears when it is switched on.
    */
   incompleteFirst?: boolean;
+  /** Only teachers in these governorates (codes; repeatable on the wire). */
+  governorate?: string[];
+  /** true = missing a governorate or a city («ناقص المحافظة»); false = has both. */
+  missingLocation?: boolean;
   sortBy?:
     | 'LastActivity'
     | 'ActiveDays30'
@@ -646,6 +657,12 @@ function toParams(query: UsageQuery): HttpParams {
   let params = new HttpParams();
   for (const [key, value] of Object.entries(query)) {
     if (value === null || value === undefined || value === '') continue;
+    // Arrays go out as a REPEATED param (?governorate=Cairo&governorate=Giza) — what
+    // ASP.NET binds to a List<string>. A comma-joined value would be one bad code.
+    if (Array.isArray(value)) {
+      for (const item of value) params = params.append(key, String(item));
+      continue;
+    }
     params = params.set(key, String(value));
   }
   return params;

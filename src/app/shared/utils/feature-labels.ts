@@ -44,3 +44,23 @@ export const OPERATOR_LABELS: Record<string, string> = {
   TeacherAndAssistants: 'Teacher + assistants',
   Nobody: 'Nobody',
 };
+
+/**
+ * Teacher / centre location (2026-12-08). The owner fixed the Arabic: the city field
+ * is «المدينة أو المركز» and the support call-list filter is «ناقص المحافظة». The
+ * console is English-first, so each label carries the Arabic the teacher sees in the
+ * app beside it — support reads the same words on the phone as on the screen.
+ */
+export const LOCATION_LABELS = {
+  governorate: 'Governorate',
+  governorateAr: 'المحافظة',
+  city: 'City or town',
+  cityAr: 'المدينة أو المركز',
+  location: 'Location',
+  notStated: 'Not stated yet',
+  missing: 'Missing governorate',
+  missingAr: 'ناقص المحافظة',
+  stated: 'Has governorate + city',
+  anyLocation: 'Any location',
+  anyGovernorate: 'Any governorate',
+} as const;

@@ -19,6 +19,9 @@ import { SubscriptionService } from '../../../core/services/subscription.service
 import { TeacherService } from '../../../core/services/teacher.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmDialogService } from '../../../shared/components/confirm-dialog/confirm-dialog.service';
+import { GovernorateSelectComponent } from '../../../shared/components/governorate-select/governorate-select.component';
+import { GovernorateDto } from '../../../core/models/governorate.model';
+import { GovernorateService } from '../../../core/services/governorate.service';
 
 type UiLang = 'en' | 'ar';
 
@@ -60,6 +63,18 @@ const MSG: Record<UiLang, Record<string, string>> = {
     billingAllowConfirmMsg: 'The teacher will be able to change their billing start month once more from the app.',
     billingAllowed: 'The teacher can now change the billing start once.',
     billingNothing: 'No periods would change.',
+    location: 'Governorate · city',
+    governorate: 'Governorate', city: 'City or town',
+    governoratePlaceholder: 'Pick the governorate', cityPlaceholder: 'e.g. Mansoura',
+    locationMissing: 'Not stated yet — the app asks the teacher for it.',
+    locationAdd: 'Add', locationChange: 'Change', locationClear: 'Clear',
+    reqLocationBoth: 'Pick the governorate and type the city — both are needed.',
+    cityLength: 'The city must be 2 to 60 characters.',
+    locationSame: 'Nothing changed. Edit the governorate or the city, or press Cancel.',
+    locationSavedOk: 'Location saved.',
+    locationClearTitle: 'Clear the location?',
+    locationClearMsg: 'This removes the governorate and the city together. The teacher\'s app will ask for them again, and the teacher shows up under "Missing governorate" in the list. Press Confirm to clear, or Cancel to keep them.',
+    locationCleared: 'Location cleared — the app will ask the teacher again.',
   },
   ar: {
     edit: 'تعديل المدرّس', save: 'حفظ التعديلات', saving: 'جارٍ الحفظ…', cancel: 'إلغاء',
@@ -98,6 +113,18 @@ const MSG: Record<UiLang, Record<string, string>> = {
     billingAllowConfirmMsg: 'سيتمكّن المدرّس من تغيير شهر بداية الحساب مرة واحدة إضافية من التطبيق.',
     billingAllowed: 'أصبح بإمكان المدرّس تغيير بداية الحساب مرة واحدة.',
     billingNothing: 'لن تتغيّر أي فترات.',
+    location: 'المحافظة · المدينة',
+    governorate: 'المحافظة', city: 'المدينة أو المركز',
+    governoratePlaceholder: 'اختار المحافظة', cityPlaceholder: 'مثلًا: المنصورة',
+    locationMissing: 'لسه مش مكتوبة — التطبيق هيسأل المدرّس عليها.',
+    locationAdd: 'إضافة', locationChange: 'تغيير', locationClear: 'مسح',
+    reqLocationBoth: 'اختار المحافظة واكتب المدينة — لازم الاتنين.',
+    cityLength: 'اسم المدينة لازم يكون من 2 لـ 60 حرف.',
+    locationSame: 'مفيش حاجة اتغيّرت. عدّل المحافظة أو المدينة، أو اضغط إلغاء.',
+    locationSavedOk: 'اتحفظ المكان.',
+    locationClearTitle: 'تمسح المكان؟',
+    locationClearMsg: 'ده هيمسح المحافظة والمدينة مع بعض. تطبيق المدرّس هيسأله عليهم تاني، وهيظهر في القائمة تحت «ناقص المحافظة». اضغط تأكيد للمسح، أو إلغاء عشان يفضلوا زي ما هم.',
+    locationCleared: 'اتمسح المكان — التطبيق هيسأل المدرّس تاني.',
   },
 };
 
@@ -110,7 +137,7 @@ const MSG: Record<UiLang, Record<string, string>> = {
 @Component({
   selector: 'app-teacher-info',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, GovernorateSelectComponent],
   template: `
     @if (teacher()) {
       <div [attr.dir]="uiLang() === 'ar' ? 'rtl' : 'ltr'">
@@ -208,6 +235,53 @@ const MSG: Record<UiLang, Record<string, string>> = {
                 </dd>
               </div>
             }
+            <!-- ── Location (2026-12-08): PUT /api/teacher/{id}/location; SuperAdmin may clear both ── -->
+            <div class="loc-cell">
+              <dt>{{ t('location') }}</dt>
+              <dd>
+                @if (!editingLocation()) {
+                  @if (hasLocation()) {
+                    <span>{{ locationLabel() }}</span>
+                  } @else {
+                    <span class="text-warning-emphasis fw-normal">{{ t('locationMissing') }}</span>
+                  }
+                  <button type="button" class="btn btn-sm btn-outline-primary ms-2" (click)="startLocationEdit()">
+                    {{ hasLocation() ? t('locationChange') : t('locationAdd') }}
+                  </button>
+                } @else {
+                  <div class="d-flex flex-column gap-2 loc-edit">
+                    <div>
+                      <label class="form-label small mb-1" for="locGovernorate">{{ t('governorate') }}</label>
+                      <app-governorate-select
+                        inputId="locGovernorate"
+                        [formControl]="locationGovernorate"
+                        [lang]="uiLang()"
+                        [placeholder]="t('governoratePlaceholder')"
+                      />
+                    </div>
+                    <div>
+                      <label class="form-label small mb-1" for="locCity">{{ t('city') }}</label>
+                      <input id="locCity" class="form-control form-control-sm" maxlength="60"
+                        [formControl]="locationCity" [placeholder]="t('cityPlaceholder')"
+                        (keydown.enter)="$event.preventDefault(); saveLocation()" />
+                    </div>
+                    @if (locationError()) {
+                      <div class="text-danger small" role="alert">{{ locationError() }}</div>
+                    }
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <button type="button" class="btn btn-sm btn-primary" [disabled]="savingLocation()"
+                        (click)="saveLocation()">{{ savingLocation() ? t('saving') : t('adjustSave') }}</button>
+                      <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="savingLocation()"
+                        (click)="cancelLocationEdit()">{{ t('adjustCancel') }}</button>
+                      @if (hasLocation()) {
+                        <button type="button" class="btn btn-sm btn-outline-danger ms-auto" [disabled]="savingLocation()"
+                          (click)="clearLocation()">{{ t('locationClear') }}</button>
+                      }
+                    </div>
+                  </div>
+                }
+              </dd>
+            </div>
             <div><dt>{{ t('accountStatus') }}</dt><dd>{{ current.accountStatus }}</dd></div>
             <div><dt>{{ t('createdAt') }}</dt><dd>{{ current.createdAt | date: 'mediumDate' }}</dd></div>
             <div><dt>{{ t('subscription') }}</dt><dd>{{ current.activeSubscription?.subscriptionStatus || t('none') }}</dd></div>
@@ -309,6 +383,7 @@ const MSG: Record<UiLang, Record<string, string>> = {
     .info-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:1rem 2rem; margin-bottom:1rem; }
     dt { font-size:0.8rem; color:var(--edvanz-muted,#6b7280); text-transform:uppercase; letter-spacing:0.03em; }
     dd { font-weight:500; margin:0.15rem 0 0; }
+    .loc-edit { max-width: 360px; }
   `],
 })
 export class TeacherInfoComponent implements OnInit {
@@ -318,6 +393,7 @@ export class TeacherInfoComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmDialogService);
   private readonly fb = inject(FormBuilder);
+  private readonly governorateService = inject(GovernorateService);
 
   protected readonly teacher = signal<TeacherProfile | null>(null);
   protected readonly subjects = signal<SubjectDto[]>([]);
@@ -336,6 +412,14 @@ export class TeacherInfoComponent implements OnInit {
   protected readonly lastBillingResult = signal<BillingStartReconcileResult | null>(null);
 
   private teacherId!: number;
+
+  // ── Location edit (2026-12-08) ──
+  protected readonly governorates = signal<GovernorateDto[]>([]);
+  protected readonly editingLocation = signal(false);
+  protected readonly savingLocation = signal(false);
+  protected readonly locationError = signal<string | null>(null);
+  protected readonly locationGovernorate = this.fb.control<string | null>(null);
+  protected readonly locationCity = this.fb.nonNullable.control('');
 
   protected readonly form = this.fb.nonNullable.group(
     {
@@ -373,6 +457,10 @@ export class TeacherInfoComponent implements OnInit {
       if (openInEdit) this.startEdit();
     });
     this.loadLookups();
+    this.governorateService.getGovernorates().subscribe({
+      next: (list) => this.governorates.set(list),
+      error: () => {}, // the label falls back to the server's governorateName
+    });
   }
 
   private loadLookups(): void {
@@ -466,6 +554,84 @@ export class TeacherInfoComponent implements OnInit {
         this.toast.success(this.t('savedOk'));
       },
       error: () => this.saving.set(false),
+    });
+  }
+
+  // ── Location (PUT /api/teacher/{id}/location) ─────────────────────────────
+  protected hasLocation(): boolean {
+    const t = this.teacher();
+    return !!t?.governorate && !!t?.city;
+  }
+
+  /** "الدقهلية · المنصورة" in the toggle's language; the server's name if the list did not load. */
+  protected locationLabel(): string {
+    const t = this.teacher();
+    if (!t?.governorate) return this.t('none');
+    const g = this.governorates().find((x) => x.code === t.governorate);
+    const name = g ? (this.uiLang() === 'ar' ? g.nameAr : g.nameEn) : (t.governorateName ?? t.governorate);
+    return t.city ? `${name} · ${t.city}` : name;
+  }
+
+  protected startLocationEdit(): void {
+    const t = this.teacher();
+    this.locationGovernorate.setValue(t?.governorate ?? null);
+    this.locationCity.setValue(t?.city ?? '');
+    this.locationError.set(null);
+    this.editingLocation.set(true);
+  }
+
+  protected cancelLocationEdit(): void {
+    this.editingLocation.set(false);
+    this.locationError.set(null);
+  }
+
+  protected saveLocation(): void {
+    if (this.savingLocation()) return;
+    const governorate = this.locationGovernorate.value;
+    const city = this.locationCity.value.trim().replace(/\s+/g, ' ');
+    if (!governorate || !city) {
+      this.locationError.set(this.t('reqLocationBoth'));
+      return;
+    }
+    if (city.length < 2 || city.length > 60) {
+      this.locationError.set(this.t('cityLength'));
+      return;
+    }
+    const t = this.teacher();
+    if (t && governorate === t.governorate && city === t.city) {
+      this.locationError.set(this.t('locationSame'));
+      return;
+    }
+    this.sendLocation({ governorate, city }, this.t('locationSavedOk'));
+  }
+
+  /** SuperAdmin-only clear: both fields together (the pair rule), confirmed first. */
+  protected async clearLocation(): Promise<void> {
+    const ok = await this.confirm.open({
+      title: this.t('locationClearTitle'),
+      message: this.t('locationClearMsg'),
+      confirmText: this.t('confirmApply'),
+      cancelText: this.t('adjustCancel'),
+      danger: true,
+    });
+    if (!ok) return;
+    this.sendLocation({ governorate: '', city: '' }, this.t('locationCleared'), true);
+  }
+
+  private sendLocation(body: { governorate: string; city: string }, fallbackMsg: string, cleared = false): void {
+    this.savingLocation.set(true);
+    this.locationError.set(null);
+    this.teacherService.updateTeacherLocation(this.teacherId, body, this.uiLang()).subscribe({
+      next: (res) => {
+        if (res.data) this.teacher.set(res.data);
+        else this.teacherService.getTeacherById(this.teacherId).subscribe((p) => this.teacher.set(p));
+        this.savingLocation.set(false);
+        this.editingLocation.set(false);
+        // The server's own words («اتحفظ — الدقهلية، المنصورة») name what was saved; a clear has none.
+        this.toast.success(cleared ? fallbackMsg : (res.message ?? fallbackMsg));
+      },
+      // The interceptor toasts the server's named message (e.g. TeacherCityInvalidCharacters).
+      error: () => this.savingLocation.set(false),
     });
   }
 

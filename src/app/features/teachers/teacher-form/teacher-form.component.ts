@@ -14,6 +14,7 @@ import {
   CreateTeacherSignUpRequest,
   SubjectDto,
 } from '../../../core/models/teacher.model';
+import { GovernorateSelectComponent } from '../../../shared/components/governorate-select/governorate-select.component';
 
 type UiLang = 'en' | 'ar';
 
@@ -68,6 +69,15 @@ const MSG: Record<UiLang, Record<string, string>> = {
     reqSubject: 'Select a subject or enter a custom subject.',
     reqCapacity: 'Enter a valid capacity.',
     reqLinkedCapacity: 'Enter 0 or a higher whole number, or leave it empty to match the students in the account.',
+    governorate: 'Governorate',
+    governoratePlaceholder: 'Pick the governorate',
+    city: 'City or town',
+    cityPlaceholder: 'e.g. Mansoura',
+    locationHint: 'Where the teacher teaches. Support uses it to reach them faster.',
+    reqGovernorate: 'Pick the governorate the teacher teaches in.',
+    reqCity: 'Type the city or town the teacher teaches in.',
+    cityTooShort: 'The city name is too short. Type it in full.',
+    cityTooLong: 'The city name is too long. Keep it under 60 characters.',
     linkedAboveCapacity:
       'Student app accounts can\'t be more than the students in the account — a student has to exist in the account before they can get an app account. Lower this number, or raise "Students in account".',
   },
@@ -115,6 +125,15 @@ const MSG: Record<UiLang, Record<string, string>> = {
     reqSubject: 'اختر مادة أو أدخل مادة مخصّصة.',
     reqCapacity: 'أدخل سعة صحيحة.',
     reqLinkedCapacity: 'اكتب صفر أو رقم صحيح أكبر، أو سيبه فاضي عشان يبقى زي عدد الطلاب في الحساب.',
+    governorate: 'المحافظة',
+    governoratePlaceholder: 'اختار المحافظة',
+    city: 'المدينة أو المركز',
+    cityPlaceholder: 'مثلًا: المنصورة',
+    locationHint: 'المكان اللي المدرّس بيدّرس فيه. الدعم بيستخدمه عشان يوصله أسرع.',
+    reqGovernorate: 'اختار المحافظة اللي المدرّس بيدّرس فيها.',
+    reqCity: 'اكتب اسم المدينة أو المركز اللي المدرّس بيدّرس فيه.',
+    cityTooShort: 'اسم المدينة قصير أوي — اكتبه كامل.',
+    cityTooLong: 'اسم المدينة طويل أوي — اكتبه في 60 حرف بالكتير.',
     linkedAboveCapacity:
       'حسابات الطلاب على التطبيق ماينفعش تكون أكتر من الطلاب في الحساب — لازم الطالب يكون موجود في الحساب الأول عشان ياخد حساب على التطبيق. قلّل الرقم ده، أو زوّد "الطلاب في الحساب".',
   },
@@ -123,7 +142,7 @@ const MSG: Record<UiLang, Record<string, string>> = {
 @Component({
   selector: 'app-teacher-form',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, GovernorateSelectComponent],
   template: `
     <div [attr.dir]="uiLang() === 'ar' ? 'rtl' : 'ltr'">
       <div class="page-header">
@@ -241,6 +260,30 @@ const MSG: Record<UiLang, Record<string, string>> = {
                 </div>
 
                 <div class="col-md-6">
+                  <label class="form-label" for="teacherGovernorate">{{ t('governorate') }} *</label>
+                  <app-governorate-select
+                    inputId="teacherGovernorate"
+                    formControlName="governorate"
+                    [lang]="uiLang()"
+                    [placeholder]="t('governoratePlaceholder')"
+                    [invalid]="invalid('governorate')"
+                  />
+                  @if (invalid('governorate')) {
+                    <div class="invalid-feedback d-block">{{ t('reqGovernorate') }}</div>
+                  }
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label" for="teacherCity">{{ t('city') }} *</label>
+                  <input id="teacherCity" class="form-control" formControlName="city" maxlength="60"
+                    [placeholder]="t('cityPlaceholder')" [class.is-invalid]="invalid('city')" />
+                  @if (invalid('city')) {
+                    <div class="invalid-feedback">{{ cityError() }}</div>
+                  }
+                  <div class="form-text">{{ t('locationHint') }}</div>
+                </div>
+
+                <div class="col-md-6">
                   <label class="form-label" for="languagePreference">{{ t('language') }} *</label>
                   <select id="languagePreference" class="form-select" formControlName="languagePreference">
                     <option value="en">English</option>
@@ -353,6 +396,12 @@ export class TeacherFormComponent implements OnInit {
       // diverge the moment they set a different capacity. 0 is valid and meaningful —
       // it means "no student app accounts at all" (managerial-style).
       linkedStudentCapacity: this.fb.control<number | null>(null, [Validators.min(0)]),
+      // Location (2026-12-08): required by THIS form for every new teacher (owner
+      // decision); the server never requires it from a browser. City length mirrors
+      // the API (2..60 after trimming); characters are judged by the server, whose
+      // named message the error interceptor shows.
+      governorate: this.fb.control<string | null>(null, [Validators.required]),
+      city: ['', [Validators.required, TeacherFormComponent.cityLength]],
     },
     {
       validators: [
@@ -415,11 +464,30 @@ export class TeacherFormComponent implements OnInit {
       'languagePreference',
       'studentCapacity',
       'linkedStudentCapacity',
+      // Location is edited on the teacher's Profile tab (PUT /api/teacher/{id}/location).
+      'governorate',
+      'city',
     ]) {
       const control = this.form.get(name);
       control?.clearValidators();
       control?.updateValueAndValidity();
     }
+  }
+
+  /** City: 2..60 characters once spaces are collapsed — the same count the API applies. */
+  private static cityLength(control: AbstractControl): ValidationErrors | null {
+    const v = String(control.value ?? '').trim().replace(/\s+/g, ' ');
+    if (!v) return null; // "required" reports the empty case
+    if (v.length < 2) return { cityTooShort: true };
+    if (v.length > 60) return { cityTooLong: true };
+    return null;
+  }
+
+  protected cityError(): string {
+    const c = this.form.controls.city;
+    if (c.hasError('cityTooShort')) return this.t('cityTooShort');
+    if (c.hasError('cityTooLong')) return this.t('cityTooLong');
+    return this.t('reqCity');
   }
 
   /** Group-level validator: confirmedPassword must equal password. */
@@ -542,6 +610,8 @@ export class TeacherFormComponent implements OnInit {
       linkedStudentCapacity: raw.linkedStudentCapacity ?? undefined,
       customSubject: raw.customSubject.trim() || undefined,
       idImage: this.idImage,
+      governorate: raw.governorate ?? undefined,
+      city: raw.city.trim().replace(/\s+/g, ' ') || undefined,
     };
 
     this.teacherService.createTeacher(request, this.uiLang()).subscribe({
