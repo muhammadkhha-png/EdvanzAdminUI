@@ -1,0 +1,1 @@
+import{b as s}from"./chunk-KYEX5PHD.js";import{e as i}from"./chunk-JWFTVTRJ.js";import{U as r}from"./chunk-SIMTUL5V.js";var a="/student-accounts",p=e=>{let t=r(s),o=r(i),n=e.data?.roles??[];return n.length===0||n.some(u=>t.hasRole(u))?!0:e.data?.landing===!0&&t.hasRole("SupportAdmin")?o.createUrlTree([a]):o.createUrlTree(["/forbidden"])};export{p as a};
