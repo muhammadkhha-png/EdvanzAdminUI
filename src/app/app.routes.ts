@@ -128,6 +128,17 @@ export const APP_ROUTES: Routes = [
           ),
       },
       {
+        // Where the app's UX is weak: per-screen opens, time, back-without-action,
+        // error and empty rates the phones report (ScreenUsage__Enabled).
+        path: 'screen-usage',
+        canActivate: [permissionGuard],
+        data: { breadcrumb: 'Screen usage', roles: ['SuperAdmin'] },
+        loadComponent: () =>
+          import('./features/screen-usage/screen-usage.component').then(
+            (m) => m.ScreenUsageComponent,
+          ),
+      },
+      {
         path: 'subscription-requests',
         canActivate: [permissionGuard],
         data: { breadcrumb: 'Subscription requests', roles: ['SuperAdmin'] },

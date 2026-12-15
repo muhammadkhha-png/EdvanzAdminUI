@@ -278,6 +278,7 @@ export class SidebarComponent {
       items: [
         { label: 'Sales', icon: '◆', route: '/sales', roles: ['SuperAdmin'] },
         { label: 'Watch checks', icon: '≠', route: '/watch-checks', roles: ['SuperAdmin'] },
+        { label: 'Screen usage', icon: '▤', route: '/screen-usage', roles: ['SuperAdmin'] },
         { label: 'App version', icon: '📱', route: '/app-version', roles: ['SuperAdmin'] },
       ],
     },
