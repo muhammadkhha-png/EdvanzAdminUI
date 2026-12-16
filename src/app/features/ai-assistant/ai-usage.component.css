@@ -1,0 +1,65 @@
+:host { display: block; }
+.sec-title { margin: 0 0 var(--s-2); font-size: var(--t-md); font-weight: 650; color: var(--ink); }
+.sec-note { margin: 0 0 var(--s-3); font-size: var(--t-sm); color: var(--ink-3); max-width: 75ch; }
+.muted-line { display: flex; align-items: center; gap: var(--s-2); color: var(--ink-3); font-size: var(--t-sm); }
+.muted { color: var(--ink-3); }
+.action-error { color: var(--danger, #b42318); font-size: var(--t-sm); margin: var(--s-2) 0 0; }
+.load-failed { margin: var(--s-3) 0; padding: var(--s-4); text-align: center; color: var(--ink-2);
+  border: 1px solid var(--rule); border-radius: var(--r-md); }
+.empty-line { margin: 0; padding: var(--s-3); text-align: center; color: var(--ink-3); font-size: var(--t-sm);
+  border: 1px dashed var(--rule-strong); border-radius: var(--r-md); }
+
+/* The range: dates, optional teacher, Show — one row on desktop, stacked on phones. */
+.range { margin-bottom: var(--s-4); }
+.range-row { display: grid; grid-template-columns: 170px 170px minmax(200px, 1fr) auto; gap: var(--s-3); align-items: start; }
+.field.go { padding-top: calc(1.5em + 0.5rem); }
+.field.go .btn { min-height: 38px; }
+@media (max-width: 991.98px) {
+  .range-row { grid-template-columns: 1fr 1fr; }
+  .field.teacher { grid-column: 1 / -1; }
+  .field.go { grid-column: 1 / -1; padding-top: 0; }
+}
+@media (max-width: 420px) { .range-row { grid-template-columns: 1fr; } }
+.presets { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+.presets .btn { min-height: 34px; }
+
+.results.refreshing { opacity: .6; transition: opacity .15s; }
+.showing { display: flex; align-items: center; gap: var(--s-2); min-height: 24px; margin: 0 0 var(--s-2);
+  font-size: var(--t-sm); color: var(--ink-2); }
+
+/* Figures: the words name each one; money is the lead figure. */
+.figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s-2); margin-bottom: var(--s-2); }
+.fig { display: flex; flex-direction: column; gap: 2px; padding: var(--s-3) var(--s-4); min-width: 0;
+  border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--surface); }
+.fig .n { font-size: var(--t-lg); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere; }
+.fig .l { font-size: var(--t-sm); color: var(--ink-2); }
+.fig .c { font-size: max(12px, var(--t-xs)); color: var(--ink-3); }
+.lead-fig { border-color: var(--accent); background: var(--accent-soft); }
+.lead-fig .n { color: var(--accent-ink); }
+@media (max-width: 420px) { .figs { grid-template-columns: 1fr 1fr; } .fig { padding: var(--s-2) var(--s-3); } }
+.tokens { margin: 0 0 var(--s-4); font-size: max(12px, var(--t-xs)); color: var(--ink-3); overflow-wrap: anywhere; }
+
+.sub-sec { border-top: 1px solid var(--rule); padding-top: var(--s-3); margin-top: var(--s-4); }
+.sub-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2);
+  margin-bottom: var(--s-2); }
+.sub-title { margin: 0 0 var(--s-2); font-size: var(--t-base); font-weight: 650; color: var(--ink); }
+.sub-head .sub-title { margin: 0; }
+.sub-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.sub-tools .btn { min-height: 36px; }
+
+.data-table { margin: 0; font-size: var(--t-sm); }
+.data-table th, .data-table td { text-align: start; }
+.data-table th { font-size: max(12px, var(--t-xs)); color: var(--ink-3); font-weight: 600; white-space: nowrap; }
+.data-table .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.data-table tr.quiet td { color: var(--ink-3); }
+.teacher-link { color: var(--accent-ink); font-weight: 600; text-decoration: none; }
+.teacher-link:hover { text-decoration: underline; }
+
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2);
+  margin-top: var(--s-2); font-size: var(--t-sm); color: var(--ink-2); }
+.pager-btns { display: inline-flex; gap: var(--s-2); }
+.pager-btns .btn { min-height: 34px; }
+
+/* Text floor 12px (the console's --t-xs renders at 11.25px). */
+.table > thead > tr > th { font-size: 12px; }

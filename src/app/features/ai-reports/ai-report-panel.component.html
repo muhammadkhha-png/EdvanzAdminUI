@@ -1,0 +1,143 @@
+<app-slide-over [title]="title()" (closed)="closed.emit()">
+  @if (loading()) {
+    <p class="muted"><span class="spinner-sm"></span> {{ t('loading') }}</p>
+  } @else if (error()) {
+    <div class="callout" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="btn btn-sm btn-outline-primary" (click)="load()">{{ t('tryAgain') }}</button>
+    </div>
+  } @else {
+  @if (detail(); as d) {
+    <!-- Who and when -->
+    <section class="block">
+      <div class="who">
+        <div>
+          <div class="name" dir="auto">{{ d.reporterName || t('them') }}</div>
+          <div class="meta">
+            <span>{{ roleLabel(d.reporterRole) }}</span>
+            <span aria-hidden="true">·</span>
+            <span [title]="when(d.createdAt)">{{ t('sent').replace('{ago}', ago(d.createdAt)) }}</span>
+          </div>
+        </div>
+        <app-status-pill [label]="statusLabel(d.status)" [tone]="statusTone(d.status)" />
+      </div>
+    </section>
+
+    <!-- The report -->
+    <section class="block">
+      <h3 class="h">{{ t('whatTheySaid') }}</h3>
+      <p class="report-body" dir="auto">{{ d.text }}</p>
+    </section>
+
+    <!-- Facts -->
+    <section class="block">
+      <h3 class="h">{{ t('details') }}</h3>
+      <dl class="facts">
+        <div><dt>{{ t('phone') }}</dt><dd>
+          @if (d.reporterPhone) { <a dir="ltr" [href]="'tel:' + d.reporterPhone">{{ d.reporterPhone }}</a> } @else { {{ t('noPhone') }} }
+        </dd></div>
+        <div><dt>{{ t('teacher') }}</dt><dd>
+          @if (d.teacherId) { <a dir="auto" [routerLink]="['/teacher', d.teacherId]" class="teacher">{{ d.teacherName || ('#' + d.teacherId) }}</a> } @else { {{ t('none') }} }
+        </dd></div>
+        <div class="wide"><dt>{{ t('screen') }}</dt><dd><span class="mono route" dir="ltr">{{ d.route || t('none') }}</span></dd></div>
+        <div><dt>{{ t('app') }}</dt><dd><span dir="ltr">{{ appLine(d) }}</span></dd></div>
+        <div><dt>{{ t('device') }}</dt><dd><span dir="ltr">{{ deviceLine(d) }}</span></dd></div>
+        <div><dt>{{ t('sentAt') }}</dt><dd><span dir="auto">{{ when(d.createdAt) }}</span></dd></div>
+        @if (d.updatedAt) {
+          <div><dt>{{ t('updatedAt') }}</dt><dd><span dir="auto">{{ when(d.updatedAt) }}</span></dd></div>
+        }
+      </dl>
+    </section>
+
+    <!-- Screenshot -->
+    <section class="block">
+      <h3 class="h">{{ t('screenshot') }}</h3>
+      @if (!d.screenshotFileId) {
+        <p class="muted small">{{ t('noScreenshot') }}</p>
+      } @else if (shotLoading()) {
+        <p class="muted small"><span class="spinner-sm"></span> {{ t('screenshotLoading') }}</p>
+      } @else if (shotError()) {
+        <div class="callout" role="alert">
+          <p>{{ shotError() }}</p>
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="loadScreenshot()">{{ t('tryAgain') }}</button>
+        </div>
+      } @else if (shotUrl()) {
+        <a class="shot" [href]="shotUrl()" target="_blank" rel="noopener noreferrer">
+          <img [src]="shotUrl()" [alt]="t('screenshotAlt').replace('{who}', who())" (error)="onShotError()" />
+        </a>
+        <a class="small" [href]="shotUrl()" target="_blank" rel="noopener noreferrer">{{ t('openFull') }}</a>
+      }
+    </section>
+
+    <!-- The consented chat -->
+    <section class="block">
+      <h3 class="h">{{ t('chat') }}</h3>
+      @if (!d.hasChat || !d.chat || d.chat.length === 0) {
+        <p class="muted small">{{ t('chatNone') }}</p>
+      } @else {
+        <ol class="chat">
+          @for (m of d.chat; track $index) {
+            <li class="turn" [class.bot]="m.role === 'assistant'">
+              <div class="turn-head">
+                <span class="speaker" dir="auto">{{ speaker(m.role) }}</span>
+                <span class="when" dir="auto" [title]="when(m.createdAt)">{{ ago(m.createdAt) }}</span>
+              </div>
+              <p class="turn-text" dir="auto">{{ m.text }}</p>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+
+    <!-- Status -->
+    <section class="block">
+      <h3 class="h" id="aiReportStatusLabel">{{ t('status') }}</h3>
+      <div class="status-row" role="group" aria-labelledby="aiReportStatusLabel">
+        @for (s of statuses; track s) {
+          <button type="button" class="btn btn-sm"
+                  [class.btn-primary]="d.status === s" [class.btn-outline-secondary]="d.status !== s"
+                  [attr.aria-pressed]="d.status === s"
+                  [disabled]="!!busy()"
+                  (click)="setStatus(s)">
+            @if (busy() === 'status' && pendingStatus() === s) { <span class="spinner-sm" aria-hidden="true"></span> }
+            {{ statusLabel(s) }}
+          </button>
+        }
+      </div>
+      <p class="muted small mt-2 mb-0">{{ t('statusHint') }}</p>
+    </section>
+
+    <!-- Reply -->
+    <section class="block">
+      <h3 class="h">{{ t('reply').replace('{who}', who()) }}</h3>
+      @if (d.reply) {
+        <div class="current-reply">
+          <div class="muted small">{{ t('currentReply').replace('{ago}', d.repliedAt ? ago(d.repliedAt) : '') }}</div>
+          <p class="mb-0" dir="auto">{{ d.reply }}</p>
+        </div>
+      }
+      <label class="visually-hidden" for="aiReportReply">{{ t('reply').replace('{who}', who()) }}</label>
+      <textarea id="aiReportReply" class="form-control" rows="4" dir="auto"
+                [maxlength]="replyMax" [placeholder]="t('replyPh')"
+                [(ngModel)]="reply" [disabled]="!!busy()"></textarea>
+      <div class="reply-foot">
+        <span class="muted small">{{ t('replyHint') }}</span>
+        <span class="muted small tnum" dir="ltr">{{ reply.length }} / {{ replyMax }}</span>
+      </div>
+      @if (actionError()) {
+        <p class="action-error" role="alert">{{ actionError() }}</p>
+      }
+      <div class="actions-row mt-2">
+        <button type="button" class="btn btn-sm btn-primary" [disabled]="!!busy()" (click)="sendReply(false)">
+          @if (busy() === 'reply') { <span class="spinner-sm" aria-hidden="true"></span> {{ t('sending') }} } @else { {{ t('send') }} }
+        </button>
+        @if (d.status !== 'done') {
+          <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="!!busy()" (click)="sendReply(true)">
+            @if (busy() === 'replyDone') { <span class="spinner-sm" aria-hidden="true"></span> {{ t('sending') }} } @else { {{ t('sendDone') }} }
+          </button>
+        }
+      </div>
+    </section>
+  }
+  }
+</app-slide-over>

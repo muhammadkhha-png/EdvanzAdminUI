@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { loginGuard } from './core/guards/login.guard';
 import { permissionGuard } from './core/guards/permission.guard';
+import { AI_ASSISTANT_PAGE_LABELS } from './shared/utils/feature-labels';
 
 /**
  * Top-level routing. Public login sits outside the layout; everything else is
@@ -153,6 +154,23 @@ export const APP_ROUTES: Routes = [
           import(
             './features/teacher-independence-requests/teacher-independence-requests.component'
           ).then((m) => m.TeacherIndependenceRequestsComponent),
+      },
+      {
+        // The in-app assistant «زكي» (2026-12-16): what people report from the app with it.
+        path: 'ai-reports',
+        canActivate: [permissionGuard],
+        data: { breadcrumb: AI_ASSISTANT_PAGE_LABELS.reports, roles: ['SuperAdmin'] },
+        loadComponent: () =>
+          import('./features/ai-reports/ai-reports.component').then((m) => m.AiReportsComponent),
+      },
+      {
+        // «زكي»: switches (read-only), budget, limits, per-teacher overrides, usage and cost,
+        // and the connection test.
+        path: 'ai-assistant',
+        canActivate: [permissionGuard],
+        data: { breadcrumb: AI_ASSISTANT_PAGE_LABELS.settings, roles: ['SuperAdmin'] },
+        loadComponent: () =>
+          import('./features/ai-assistant/ai-assistant.component').then((m) => m.AiAssistantComponent),
       },
       {
         path: 'app-version',

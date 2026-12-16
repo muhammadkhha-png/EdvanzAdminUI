@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { AdminConsoleService, ConsolePending } from '../../core/services/admin-console.service';
+import { AI_ASSISTANT_PAGE_LABELS } from '../../shared/utils/feature-labels';
 
 interface NavItem {
   label: string;
@@ -271,6 +272,7 @@ export class SidebarComponent {
           roles: ['SuperAdmin'],
           badge: 'independence',
         },
+        { label: AI_ASSISTANT_PAGE_LABELS.reports, icon: '◈', route: '/ai-reports', roles: ['SuperAdmin'] },
       ],
     },
     {
@@ -278,6 +280,7 @@ export class SidebarComponent {
       items: [
         { label: 'Sales', icon: '◆', route: '/sales', roles: ['SuperAdmin'] },
         { label: 'Watch checks', icon: '≠', route: '/watch-checks', roles: ['SuperAdmin'] },
+        { label: AI_ASSISTANT_PAGE_LABELS.settings, icon: '✦', route: '/ai-assistant', roles: ['SuperAdmin'] },
         { label: 'App version', icon: '📱', route: '/app-version', roles: ['SuperAdmin'] },
       ],
     },

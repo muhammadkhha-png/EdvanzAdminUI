@@ -1,0 +1,56 @@
+/* The assistant's settings / usage page. Console tokens only (src/styles.css); light theme like
+   the rest of the console. Every block reflows to one column at phone width. */
+.lang-switch .btn { min-width: 44px; min-height: 36px; }
+.muted-line { display: flex; align-items: center; gap: var(--s-2); color: var(--ink-3); font-size: var(--t-sm); }
+.load-failed { text-align: center; color: var(--ink-2); padding: var(--s-5); }
+
+.sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2);
+  margin-bottom: var(--s-2); }
+.sec-title { margin: 0 0 var(--s-2); font-size: var(--t-md); font-weight: 650; color: var(--ink); }
+.sec-head .sec-title { margin: 0; }
+.sec-note { margin: 0 0 var(--s-3); font-size: var(--t-sm); color: var(--ink-3); max-width: 75ch; }
+.note-line { margin: var(--s-2) 0; font-size: var(--t-sm); color: var(--ink-2); }
+.action-error { color: var(--danger, #b42318); font-size: var(--t-sm); margin: var(--s-2) 0 0; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s-3) var(--s-4);
+  margin: 0; }
+.facts .wide { grid-column: 1 / -1; }
+.facts dt { font-size: max(12px, var(--t-xs)); color: var(--ink-3); font-weight: 500; }
+.facts dd { margin: 0; font-size: var(--t-sm); color: var(--ink); overflow-wrap: anywhere; }
+.tech { font-family: var(--font-mono); font-size: max(12px, var(--t-xs)); color: var(--ink-2); background: var(--surface-2);
+  border: 1px solid var(--rule); border-radius: var(--r-sm); padding: 0 var(--s-1); }
+.id-list { display: inline-flex; flex-wrap: wrap; gap: var(--s-1) var(--s-2); margin-inline-start: var(--s-1); }
+.id-link { color: var(--accent-ink); font-weight: 600; text-decoration: none; }
+.id-link:hover { text-decoration: underline; }
+
+/* Budget and limits side by side on wide screens, stacked on phones. */
+.two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); align-items: start; }
+@media (max-width: 991.98px) { .two-col { grid-template-columns: 1fr; } }
+
+/* A meter: the words carry the figures; the bar only shows the share (hidden from screen readers). */
+.meter-block { margin-bottom: var(--s-4); }
+.meter-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s-1) var(--s-3);
+  margin-bottom: var(--s-1); }
+.meter-label { font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+.meter-value { font-size: var(--t-md); font-weight: 650; color: var(--ink); }
+.meter { height: 8px; border-radius: 999px; background: var(--quiet-soft); overflow: hidden; }
+.meter .fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); min-width: 0; }
+.meter .fill.full { background: var(--risk); }
+.meter-sub { margin-top: var(--s-1); font-size: max(12px, var(--t-xs)); color: var(--ink-3); }
+.state-line { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0 0 var(--s-3); padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-md); font-size: var(--t-sm); }
+.state-line.risk { background: var(--risk-soft); color: var(--risk); }
+.state-word { display: inline-grid; place-items: center; flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--risk); color: #fff; font-size: max(12px, var(--t-xs)); font-weight: 700; line-height: 1; }
+
+.ceiling { border-top: 1px solid var(--rule); padding-top: var(--s-3); }
+.ceiling-row { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.ceiling-input { flex: 1 1 140px; max-width: 220px; }
+.ceiling-row .btn, .form-actions .btn { min-height: 38px; display: inline-flex; align-items: center; gap: var(--s-1); }
+
+.limit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3) var(--s-4); }
+@media (max-width: 575.98px) { .limit-grid { grid-template-columns: 1fr; } }
+.limit-field .form-control { max-width: 220px; }
+.form-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
+
+app-ai-overrides, app-ai-usage, app-ai-connection-check { display: block; }

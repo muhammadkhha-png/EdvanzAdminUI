@@ -1,0 +1,137 @@
+<section class="card" aria-labelledby="aiCcTitle">
+  <div class="card-body">
+    <h3 id="aiCcTitle" class="sec-title">{{ t('ccTitle') }}</h3>
+    <p class="sec-note">{{ t('ccLead') }}</p>
+
+    <div class="modes">
+      @for (m of modes; track m.mode) {
+        <div class="mode">
+          <button type="button" class="btn" [class.btn-primary]="m.mode === 'false'" [class.btn-outline-primary]="m.mode !== 'false'"
+                  [disabled]="!!running() || waitSeconds() > 0" [attr.aria-describedby]="'aiCcHint-' + m.mode"
+                  (click)="run(m.mode)">
+            @if (running() === m.mode) { <span class="spinner-sm" aria-hidden="true"></span> {{ t('ccRunning') }} } @else { {{ t(m.label) }} }
+          </button>
+          <span class="mode-hint" [id]="'aiCcHint-' + m.mode">{{ t(m.hint) }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="status-area" aria-live="polite">
+      @if (tooSoon()) {
+        <p class="wait-line risk" role="status">{{ tooSoon() }}</p>
+      } @else if (waitSeconds() > 0) {
+        <p class="wait-line">{{ waitText() }}</p>
+      }
+      @if (error()) {
+        <p class="action-error" role="alert">{{ error() }}</p>
+      }
+    </div>
+
+    @if (result(); as r) {
+      <div class="result">
+        <p class="ran-at">{{ t('ccRanAt', { ago: ago(ranAt()) }) }} · <bdi>{{ t(modeLabelKey()) }}</bdi></p>
+
+        <!-- How the API signs in -->
+        <div class="step">
+          <div class="step-head">
+            <span class="step-title">{{ t('ccMode') }}</span>
+          </div>
+          <dl class="kv">
+            <div><dt>{{ t('ccMode') }}</dt><dd>{{ credentialLabel(r.credentialMode) }}</dd></div>
+            <div><dt>{{ t('ccFederation') }}</dt><dd>{{ yesNo(r.federationConfigured) }}</dd></div>
+            <div><dt>{{ t('ccApiKey') }}</dt><dd>{{ yesNo(r.apiKeyConfigured) }}</dd></div>
+          </dl>
+        </div>
+
+        <!-- 1. Identity token -->
+        <div class="step">
+          <div class="step-head">
+            <span class="step-title"><span class="step-n">1</span> {{ t('ccStepIdentity') }}</span>
+            <app-status-pill [label]="stateLabel(identityState(r))" [tone]="stateTone(identityState(r))" />
+          </div>
+          @if (r.managedIdentity; as mi) {
+            <dl class="kv">
+              @if (mi.issuer) { <div class="wide"><dt>{{ t('ccIssuer') }}</dt><dd><code class="tech" dir="ltr">{{ mi.issuer }}</code></dd></div> }
+              @if (mi.audience) { <div class="wide"><dt>{{ t('ccAudience') }}</dt><dd><code class="tech" dir="ltr">{{ mi.audience }}</code></dd></div> }
+              @if (mi.version) { <div><dt>{{ t('ccVersion') }}</dt><dd><code class="tech" dir="ltr">{{ mi.version }}</code></dd></div> }
+              <div><dt>{{ t('ccSubject') }}</dt><dd>{{ yesNo(mi.subjectMatchesObjectId) }}</dd></div>
+              @if (mi.expiresAt) { <div><dt>{{ t('ccExpires') }}</dt><dd><bdi>{{ when(mi.expiresAt) }}</bdi></dd></div> }
+              @if (mi.error) { <div class="wide"><dt>{{ t('ccError') }}</dt><dd><code class="tech err" dir="ltr">{{ mi.error }}</code></dd></div> }
+            </dl>
+          } @else {
+            <p class="skip-line">{{ t('ccSkippedIdentity') }}</p>
+          }
+        </div>
+
+        <!-- 2. Exchange -->
+        <div class="step">
+          <div class="step-head">
+            <span class="step-title"><span class="step-n">2</span> {{ t('ccStepExchange') }}</span>
+            <app-status-pill [label]="stateLabel(exchangeState(r))" [tone]="stateTone(exchangeState(r))" />
+          </div>
+          @if (r.exchange; as ex) {
+            <dl class="kv">
+              <div><dt>{{ t('ccHttp') }}</dt><dd><code class="tech" dir="ltr">{{ ex.httpStatus ?? t('none') }}</code></dd></div>
+              <div><dt>{{ t('ccValidFor') }}</dt><dd>{{ seconds(ex.expiresInSeconds) }}</dd></div>
+              @if (ex.errorType) { <div><dt>{{ t('ccErrorType') }}</dt><dd><code class="tech err" dir="ltr">{{ ex.errorType }}</code></dd></div> }
+              @if (ex.errorMessage) { <div class="wide"><dt>{{ t('ccError') }}</dt><dd><code class="tech err" dir="ltr">{{ ex.errorMessage }}</code></dd></div> }
+            </dl>
+          } @else {
+            <p class="skip-line">{{ t('ccSkippedExchange') }}</p>
+          }
+        </div>
+
+        <!-- 3. Answer / cache -->
+        <div class="step">
+          <div class="step-head">
+            <span class="step-title"><span class="step-n">3</span> {{ resultMode() === 'cache' ? t('ccStepCache') : t('ccStepPing') }}</span>
+            <app-status-pill [label]="stateLabel(pingState(r))" [tone]="stateTone(pingState(r))" />
+          </div>
+          @if (r.ping; as p) {
+            <dl class="kv">
+              @if (p.model) { <div><dt>{{ t('ccModel') }}</dt><dd><code class="tech" dir="ltr">{{ p.model }}</code></dd></div> }
+              @if (p.reply) { <div class="wide"><dt>{{ t('ccReply') }}</dt><dd dir="auto" class="reply">{{ p.reply }}</dd></div> }
+              @if (p.errorType) { <div><dt>{{ t('ccErrorType') }}</dt><dd><code class="tech err" dir="ltr">{{ p.errorType }}</code></dd></div> }
+              @if (p.errorMessage) { <div class="wide"><dt>{{ t('ccError') }}</dt><dd><code class="tech err" dir="ltr">{{ p.errorMessage }}</code></dd></div> }
+            </dl>
+            @if (p.calls && p.calls.length > 0) {
+              <div class="table-responsive">
+                <table class="table table-sm align-middle calls">
+                  <thead>
+                    <tr>
+                      <th scope="col"><span class="visually-hidden">#</span></th>
+                      <th scope="col" class="num">{{ t('ccIn') }}</th>
+                      <th scope="col" class="num">{{ t('ccOut') }}</th>
+                      <th scope="col" class="num">{{ t('ccCacheRead') }}</th>
+                      <th scope="col" class="num">{{ t('ccCacheWrite') }}</th>
+                      <th scope="col" class="num">{{ t('ccCost') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (c of p.calls; track $index) {
+                      <tr>
+                        <th scope="row" class="text-nowrap">{{ t('ccCall', { n: $index + 1 }) }}</th>
+                        <td class="num">{{ formatCount(c.inputTokens) }}</td>
+                        <td class="num">{{ formatCount(c.outputTokens) }}</td>
+                        <td class="num">{{ formatCount(c.cacheReadInputTokens) }}</td>
+                        <td class="num">{{ formatCount(c.cacheCreationInputTokens) }}</td>
+                        <td class="num"><bdi>{{ formatUsd(c.costUsd) }}</bdi></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+            @if (cacheVerdict(); as v) {
+              <p class="verdict" [class.ok]="v.ok" [class.bad]="!v.ok" role="status">
+                <span class="verdict-word">{{ v.ok ? t('ccPass') : t('ccFail') }}</span> {{ v.text }}
+              </p>
+            }
+          } @else {
+            <p class="skip-line">{{ resultMode() === 'false' ? t('ccSkippedPing') : t('ccSkippedExchange') }}</p>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</section>

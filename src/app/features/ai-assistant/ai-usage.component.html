@@ -1,0 +1,231 @@
+<section class="card" aria-labelledby="aiUsageTitle">
+  <div class="card-body">
+    <h3 id="aiUsageTitle" class="sec-title">{{ t('usageTitle') }}</h3>
+    <p class="sec-note">{{ t('usageLead') }}</p>
+
+    <form class="range" (submit)="onSubmit($event)" novalidate>
+      <div class="range-row">
+        <div class="field date">
+          <label class="form-label" for="aiUsageFrom">{{ t('usageFrom') }}</label>
+          <input id="aiUsageFrom" type="date" class="form-control" dir="ltr"
+                 [value]="fromInput()" [attr.max]="toInput() || null"
+                 (input)="fromInput.set($any($event.target).value)" />
+        </div>
+        <div class="field date">
+          <label class="form-label" for="aiUsageTo">{{ t('usageTo') }}</label>
+          <input id="aiUsageTo" type="date" class="form-control" dir="ltr"
+                 [value]="toInput()" [attr.min]="fromInput() || null"
+                 (input)="toInput.set($any($event.target).value)" />
+        </div>
+        <div class="field teacher">
+          <app-ai-teacher-input
+            [teachers]="teachers()"
+            [value]="teacherInput()"
+            (valueChange)="teacherInput.set($event)"
+            (unreadableChange)="teacherUnreadable.set($event)"
+            [label]="t('usageTeacher')"
+            [placeholder]="t('usageTeacherPh')"
+            [hint]="teachersFailed() ? t('teacherListFailed') : ''"
+            [foundText]="t('ovTeacherFound')"
+            [unknownText]="t('ovTeacherUnknown')"
+            [invalidText]="t('ovTeacherIdInvalid')" />
+        </div>
+        <div class="field go">
+          <button type="submit" class="btn btn-primary" [disabled]="loading()">{{ t('usageShow') }}</button>
+        </div>
+      </div>
+      <div class="presets">
+        <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="loading()" (click)="setPreset('thisMonth')">{{ t('usageThisMonth') }}</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="loading()" (click)="setPreset('lastMonth')">{{ t('usageLastMonth') }}</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="loading()" (click)="setPreset('last7')">{{ t('usageLast7') }}</button>
+      </div>
+      @if (rangeError()) {
+        <p class="action-error" role="alert">{{ rangeError() }}</p>
+      }
+    </form>
+
+    @if (error()) {
+      <div class="load-failed" role="alert">
+        <p class="mb-2">{{ error() }}</p>
+        <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="loading()" (click)="retry()">{{ t('tryAgain') }}</button>
+      </div>
+    }
+
+    @if (loading() && !report()) {
+      <p class="muted-line"><span class="spinner-sm" aria-hidden="true"></span> {{ t('loading') }}</p>
+      <app-skeleton-rows [rows]="6" />
+    }
+
+    @if (report(); as r) {
+      <div class="results" [class.refreshing]="loading()" [attr.aria-busy]="loading()">
+        <p class="showing" aria-live="polite">
+          @if (loading()) { <span class="spinner-sm" aria-hidden="true"></span> {{ t('loading') }} } @else { <bdi>{{ showingText() }}</bdi> }
+        </p>
+
+        <div class="figs">
+          <div class="fig lead-fig">
+            <span class="n"><bdi>{{ formatUsd(r.totals.costUsd) }}</bdi></span>
+            <span class="l">{{ t('kpiCost') }}</span>
+          </div>
+          <div class="fig"><span class="n"><bdi>{{ formatCount(r.totals.messages) }}</bdi></span><span class="l">{{ t('kpiQuestions') }}</span></div>
+          <div class="fig"><span class="n"><bdi>{{ formatCount(r.totals.reports) }}</bdi></span><span class="l">{{ t('kpiReports') }}</span></div>
+          <div class="fig">
+            <span class="n"><bdi>{{ formatCount(r.totals.units) }}</bdi></span>
+            <span class="l">{{ t('kpiUnits') }}</span>
+            <span class="c">{{ t('kpiUnitsCaption') }}</span>
+          </div>
+          <div class="fig"><span class="n"><bdi>{{ formatCount(r.totals.bugReports) }}</bdi></span><span class="l">{{ t('kpiBugReports') }}</span></div>
+          <div class="fig"><span class="n"><bdi>{{ formatCount(r.totals.users) }}</bdi></span><span class="l">{{ t('kpiPeople') }}</span></div>
+          <div class="fig"><span class="n"><bdi>{{ formatCount(r.totals.teachers) }}</bdi></span><span class="l">{{ t('kpiTeachers') }}</span></div>
+        </div>
+        <p class="tokens">
+          <bdi>{{ t('tokensLine', {
+            tin: formatCount(r.totals.inputTokens),
+            tout: formatCount(r.totals.outputTokens),
+            cacheRead: formatCount(r.totals.cacheReadTokens),
+            cacheWrite: formatCount(r.totals.cacheWriteTokens)
+          }) }}</bdi>
+        </p>
+
+        <!-- Per day -->
+        <div class="sub-sec">
+          <div class="sub-head">
+            <h4 class="sub-title">{{ t('perDayTitle') }}</h4>
+            <div class="sub-tools">
+              @if (view() === 'chart') {
+                <app-filter-chips [options]="metricChips()" [value]="metric()" [ariaLabel]="t('metricLabel')" (valueChange)="metric.set($event)" />
+              }
+              <button type="button" class="btn btn-sm btn-outline-secondary" [attr.aria-pressed]="view() === 'table'"
+                      (click)="view.set(view() === 'chart' ? 'table' : 'chart')">
+                {{ view() === 'chart' ? t('showTable') : t('showChart') }}
+              </button>
+            </div>
+          </div>
+          @if (r.days.length === 0) {
+            <p class="empty-line">{{ t('chartNoActivity') }}</p>
+          } @else if (view() === 'chart') {
+            <app-ai-day-bars [days]="r.days" [metric]="metric()" [lang]="lang()" />
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-sm align-middle data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ t('colDay') }}</th>
+                    <th scope="col" class="num">{{ t('colQuestions') }}</th>
+                    <th scope="col" class="num">{{ t('colReports') }}</th>
+                    <th scope="col" class="num">{{ t('colCost') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (d of r.days; track d.day) {
+                    <tr [class.quiet]="d.messages === 0 && d.reports === 0">
+                      <td class="text-nowrap">{{ day(d.day) }}</td>
+                      <td class="num">{{ formatCount(d.messages) }}</td>
+                      <td class="num">{{ formatCount(d.reports) }}</td>
+                      <td class="num"><bdi>{{ formatUsd(d.costUsd) }}</bdi></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <!-- Heaviest accounts -->
+        <div class="sub-sec">
+          <h4 class="sub-title">{{ t('topTitle') }}</h4>
+          @if (r.topUsers.length === 0) {
+            <p class="empty-line">{{ t('topEmpty') }}</p>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-sm align-middle data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ t('colName') }}</th>
+                    <th scope="col">{{ t('colRole') }}</th>
+                    <th scope="col">{{ t('colTeacher') }}</th>
+                    <th scope="col" class="num">{{ t('colUnits') }}</th>
+                    <th scope="col" class="num">{{ t('colCost') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (u of r.topUsers; track u.userId) {
+                    <tr>
+                      <td><bdi>{{ u.name || ('#' + u.userId) }}</bdi></td>
+                      <td class="text-nowrap">{{ roleLabel(u.role) }}</td>
+                      <td>
+                        @if (u.teacherId != null) {
+                          <a [routerLink]="['/teacher', u.teacherId]" class="teacher-link"><bdi>{{ u.teacherName || ('#' + u.teacherId) }}</bdi></a>
+                        } @else {
+                          <span class="muted">{{ t('noTeacher') }}</span>
+                        }
+                      </td>
+                      <td class="num">{{ formatCount(u.units) }}</td>
+                      <td class="num"><bdi>{{ formatUsd(u.costUsd) }}</bdi></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <!-- Per teacher per day -->
+        <div class="sub-sec">
+          <h4 class="sub-title">{{ t('rowsTitle') }}</h4>
+          @if (r.rows.data.length === 0) {
+            <p class="empty-line">{{ t('rowsEmpty') }}</p>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-sm align-middle data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ t('colDay') }}</th>
+                    <th scope="col">{{ t('colTeacher') }}</th>
+                    <th scope="col" class="num">{{ t('colQuestions') }}</th>
+                    <th scope="col" class="num">{{ t('colReports') }}</th>
+                    <th scope="col" class="num">{{ t('colUnits') }}</th>
+                    <th scope="col" class="num">{{ t('colTokens') }}</th>
+                    <th scope="col" class="num">{{ t('colPeople') }}</th>
+                    <th scope="col" class="num">{{ t('colCost') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of r.rows.data; track $index) {
+                    <tr>
+                      <td class="text-nowrap">{{ day(row.day) }}</td>
+                      <td>
+                        @if (row.teacherId != null) {
+                          <a [routerLink]="['/teacher', row.teacherId]" class="teacher-link"><bdi>{{ row.teacherName || ('#' + row.teacherId) }}</bdi></a>
+                        } @else {
+                          <span class="muted">{{ t('noTeacher') }}</span>
+                        }
+                      </td>
+                      <td class="num">{{ formatCount(row.messages) }}</td>
+                      <td class="num">{{ formatCount(row.reports) }}</td>
+                      <td class="num">{{ formatCount(row.units) }}</td>
+                      <td class="num text-nowrap"><bdi>{{ formatCount(row.inputTokens) }} / {{ formatCount(row.outputTokens) }}</bdi></td>
+                      <td class="num">{{ formatCount(row.users) }}</td>
+                      <td class="num"><bdi>{{ formatUsd(row.costUsd) }}</bdi></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (pager(); as p) {
+              <nav class="pager" [attr.aria-label]="t('pagerLabel')">
+                <span class="pager-text">{{ p.text }}</span>
+                @if (p.hasPrev || p.hasNext) {
+                  <span class="pager-btns">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="!p.hasPrev || loading()" (click)="goPage(-1)">{{ t('pagerPrev') }}</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="!p.hasNext || loading()" (click)="goPage(1)">{{ t('pagerNext') }}</button>
+                  </span>
+                }
+              </nav>
+            }
+          }
+        </div>
+      </div>
+    }
+  </div>
+</section>

@@ -40,3 +40,19 @@ export const OPERATOR_LABELS: Record<string, string> = {
   TeacherAndAssistants: 'Teacher + assistants',
   Nobody: 'Nobody',
 };
+
+// ── The in-app assistant (2026-12-16) ─────────────────────────────────────────
+
+/**
+ * The in-app assistant's display name (owner, 2026-12-16: «زكي» / "Zaki"). ONE constant for the
+ * whole console, so a rename is one edit here. Never the model's or the provider's name.
+ */
+export const ASSISTANT_NAME = { en: 'Zaki', ar: 'زكي' } as const;
+
+/** Sidebar and breadcrumb labels of the assistant's two pages (Arabic-first, like their content). */
+export const AI_ASSISTANT_PAGE_LABELS = {
+  /** The bug reports people send from the app. */
+  reports: 'البلاغات',
+  /** Settings, budget, usage and the connection test. */
+  settings: ASSISTANT_NAME.ar,
+} as const;
