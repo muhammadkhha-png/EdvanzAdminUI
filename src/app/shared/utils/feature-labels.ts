@@ -56,3 +56,41 @@ export const AI_ASSISTANT_PAGE_LABELS = {
   /** Settings, budget, usage and the connection test. */
   settings: ASSISTANT_NAME.ar,
 } as const;
+
+/** Screen usage: the bucket holding a screen's median visit length. */
+export const MEDIAN_TIME_LABELS: Record<string, string> = {
+  lt5s: '<5 s',
+  '5to30s': '5–30 s',
+  '30sTo2m': '30 s–2 min',
+  '2to10m': '2–10 min',
+  gt10m: '≥10 min',
+};
+
+/** Feature Advisor suggestions (wire names from api/advisor/*), as the teacher reads them. */
+export const ADVISOR_FEATURE_LABELS: Record<string, string> = {
+  collect: 'Collect fees',
+  homeworkTracking: 'Homework & recitation in the register',
+  inviteStudents: 'Students on the app',
+  parentFollowUp: 'Parents follow their child',
+  absentParents: 'Tell parents about absences',
+  paperExams: 'Paper exams',
+  onlineExams: 'Online exams',
+  videos: 'Videos',
+  messages: 'Messages to students',
+  extras: 'Books & fees',
+  addAssistant: 'Add an assistant',
+  assistantGroups: 'Assistant per Session',
+  perClassAbsence: 'Per-class absence rule',
+  statistics: 'Statistics',
+  videoExpiry: 'Video end date',
+  exclusions: 'Exclude students',
+  studentCards: 'Student cards',
+};
+
+/** Screen usage: who was on the phone. */
+export const USAGE_ROLE_LABELS: Record<string, string> = {
+  Teacher: 'Teachers',
+  Assistant: 'Assistants',
+  Center: 'Centres',
+  CenterAssistant: 'Centre assistants',
+};
