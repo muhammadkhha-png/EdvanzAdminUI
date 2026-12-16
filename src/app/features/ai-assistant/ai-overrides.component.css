@@ -1,0 +1,48 @@
+:host { display: block; }
+.sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2);
+  margin-bottom: var(--s-2); }
+.sec-title { margin: 0; font-size: var(--t-md); font-weight: 650; color: var(--ink); }
+.sec-note { margin: 0 0 var(--s-3); font-size: var(--t-sm); color: var(--ink-3); max-width: 75ch; }
+.add-btn { min-height: 36px; }
+.empty-line { margin: 0; padding: var(--s-4); text-align: center; color: var(--ink-3); font-size: var(--t-sm);
+  border: 1px dashed var(--rule-strong); border-radius: var(--r-md); }
+.note-line { margin: var(--s-2) 0 0; font-size: var(--t-sm); color: var(--ink-2); }
+.effect-line { margin: 0 0 var(--s-3); color: var(--ink-2); font-size: var(--t-sm); }
+.action-error { color: var(--danger, #b42318); font-size: var(--t-sm); margin: var(--s-3) 0 0; }
+.action-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); }
+.action-buttons .btn { min-height: 38px; display: inline-flex; align-items: center; gap: var(--s-1); }
+
+.ov-table { margin: 0; }
+.ov-table th, .ov-table td { text-align: start; }
+.ov-table td.inherit { color: var(--ink-3); font-style: italic; }
+.teacher-link { font-weight: 600; color: var(--accent-ink); text-decoration: none; }
+.teacher-link:hover { text-decoration: underline; }
+.sub { font-size: max(12px, var(--t-xs)); color: var(--ink-3); margin-inline-start: var(--s-1); }
+.row-actions { white-space: nowrap; text-align: end !important; }
+.row-actions .btn { min-height: 34px; }
+.row-actions .btn + .btn { margin-inline-start: var(--s-2); }
+
+/* Phones: each override is a small card; every value keeps its column name. */
+@media (max-width: 767.98px) {
+  .ov-table thead { display: none; }
+  .ov-table, .ov-table tbody, .ov-table tr, .ov-table td { display: block; width: 100%; }
+  .ov-table tr { border: 1px solid var(--rule); border-radius: var(--r-md); padding: var(--s-2) var(--s-3);
+    margin-bottom: var(--s-2); background: var(--surface); }
+  .ov-table td { border: 0; padding: var(--s-1) 0; display: flex; justify-content: space-between; gap: var(--s-3);
+    align-items: center; }
+  .ov-table td[data-label]::before { content: attr(data-label); font-size: max(12px, var(--t-xs)); color: var(--ink-3);
+    font-style: normal; flex: 0 0 auto; }
+  .ov-table td.who-cell { display: block; padding-bottom: var(--s-2); border-bottom: 1px solid var(--rule); }
+  .ov-table td.who-cell::before { display: none; }
+  .row-actions { display: flex !important; justify-content: flex-end !important; gap: var(--s-2); padding-top: var(--s-2) !important; }
+  .row-actions .btn + .btn { margin-inline-start: 0; }
+}
+
+/* The dialog */
+.ov-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); margin-top: var(--s-3); }
+@media (max-width: 575.98px) { .ov-fields { grid-template-columns: 1fr; } }
+.off-check { margin-top: var(--s-3); display: flex; align-items: flex-start; gap: var(--s-2); padding: 0; min-height: 0; }
+.off-check .form-check-input { float: none; margin: 0.2em 0 0; flex: 0 0 auto; width: 1.15em; height: 1.15em; }
+
+/* Text floor 12px (the console's --t-xs renders at 11.25px). */
+.table > thead > tr > th { font-size: 12px; }

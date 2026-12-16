@@ -1,0 +1,220 @@
+<div class="ai-page" [attr.dir]="lang() === 'ar' ? 'rtl' : 'ltr'" [attr.lang]="lang()">
+  <div class="page-header">
+    <div>
+      <h2 class="h4 mb-1">{{ t('title') }}</h2>
+      <p class="text-muted mb-0">{{ t('lead') }}</p>
+    </div>
+    <div class="btn-group btn-group-sm lang-switch" dir="ltr" role="group" aria-label="Interface language">
+      <button type="button" class="btn"
+        [class.btn-primary]="lang() === 'en'" [class.btn-outline-secondary]="lang() !== 'en'"
+        [attr.aria-pressed]="lang() === 'en'" (click)="setLang('en')">EN</button>
+      <button type="button" class="btn"
+        [class.btn-primary]="lang() === 'ar'" [class.btn-outline-secondary]="lang() !== 'ar'"
+        [attr.aria-pressed]="lang() === 'ar'" (click)="setLang('ar')">ع</button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <section class="card mb-3">
+      <div class="card-body">
+        <p class="muted-line"><span class="spinner-sm" aria-hidden="true"></span> {{ t('loading') }}</p>
+        <app-skeleton-rows [rows]="5" />
+      </div>
+    </section>
+  } @else if (error()) {
+    <section class="card mb-3">
+      <div class="card-body load-failed" role="alert">
+        <p class="mb-2">{{ error() }}</p>
+        <button type="button" class="btn btn-outline-primary btn-sm" (click)="load()">{{ t('tryAgain') }}</button>
+      </div>
+    </section>
+  } @else {
+    @if (settings(); as s) {
+      <!-- Switches: read-only, they are App Service settings -->
+      <section class="card mb-3" aria-labelledby="aiSwTitle">
+        <div class="card-body">
+          <div class="sec-head">
+            <h3 id="aiSwTitle" class="sec-title">{{ t('swTitle') }}</h3>
+            <app-status-pill [label]="s.switches.enabled ? t('swOn') : t('swOff')" [tone]="s.switches.enabled ? 'live' : 'quiet'" />
+          </div>
+          <p class="sec-note">{{ t('swNote') }}</p>
+          <dl class="facts">
+            <div>
+              <dt>{{ t('swEnabled') }}</dt>
+              <dd>{{ s.switches.enabled ? t('swOn') : t('swOff') }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('swPremium') }}</dt>
+              <dd>
+                @if (s.switches.premium) {
+                  {{ t('swPremiumYes', { plans: s.switches.premiumPlans.join(', ') || t('none') }) }}
+                } @else {
+                  {{ t('swPremiumNo') }}
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ t('swEmail') }}</dt>
+              <dd>{{ s.switches.reportEmailEnabled ? t('yes') : t('no') }}</dd>
+            </div>
+            <div class="wide">
+              <dt>{{ t('swPilot') }}</dt>
+              <dd>
+                @if (s.switches.pilotTeacherIds.length === 0) {
+                  {{ t('swPilotAll') }}
+                } @else {
+                  <span>{{ t('swPilotSome') }}</span>
+                  <span class="id-list">
+                    @for (id of s.switches.pilotTeacherIds; track id) {
+                      <a [routerLink]="['/teacher', id]" class="id-link"><bdi>{{ teacherLabel(id) }}</bdi></a>
+                    }
+                  </span>
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ t('swModel') }}</dt>
+              <dd><code class="tech" dir="ltr">{{ s.switches.defaultModel || t('none') }}</code></dd>
+            </div>
+            <div>
+              <dt>{{ t('swReportsModel') }}</dt>
+              <dd><code class="tech" dir="ltr">{{ s.switches.reportsModel || t('none') }}</code></dd>
+            </div>
+            <div>
+              <dt>{{ t('swCredential') }}</dt>
+              <dd>{{ credentialLabel(s.switches.credentialMode) }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('swRetention') }}</dt>
+              <dd>{{ retentionText(s.switches.retentionDays) }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('swName') }}</dt>
+              <dd dir="auto">{{ s.switches.personaName }}</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <div class="two-col mb-3">
+        <!-- Money budget -->
+        <section class="card" aria-labelledby="aiBudgetTitle">
+          <div class="card-body">
+            <h3 id="aiBudgetTitle" class="sec-title">{{ t('budgetTitle') }}</h3>
+            <p class="sec-note">{{ t('budgetLead') }}</p>
+            @if (budgetView(); as bv) {
+              <div class="meter-block">
+                <div class="meter-head">
+                  <span class="meter-label">{{ t('budgetMonth') }}</span>
+                  <span class="meter-value tnum"><bdi>{{ bv.monthText }}</bdi></span>
+                </div>
+                <div class="meter" aria-hidden="true">
+                  <span class="fill" [class.full]="bv.monthUsed" [style.width.%]="bv.monthPct"></span>
+                </div>
+                @if (bv.reservedText) {
+                  <div class="meter-sub"><bdi>{{ bv.reservedText }}</bdi></div>
+                }
+              </div>
+              <div class="meter-block">
+                <div class="meter-head">
+                  <span class="meter-label">{{ t('budgetToday') }}</span>
+                  <span class="meter-value tnum"><bdi>{{ bv.todayText }}</bdi></span>
+                </div>
+                <div class="meter" aria-hidden="true">
+                  <span class="fill" [class.full]="bv.todayUsed || bv.monthUsed" [style.width.%]="bv.todayPct"></span>
+                </div>
+                <div class="meter-sub">{{ bv.daysLeft }}</div>
+              </div>
+              @if (bv.monthUsed) {
+                <p class="state-line risk" role="status"><span class="state-word">!</span> {{ t('budgetMonthUsed') }}</p>
+              } @else if (bv.todayUsed) {
+                <p class="state-line risk" role="status"><span class="state-word">!</span> {{ t('budgetTodayUsed') }}</p>
+              }
+
+              <form class="ceiling" [formGroup]="ceilingForm" (ngSubmit)="saveCeiling()" novalidate>
+                <label class="form-label" for="aiCeiling">{{ t('ceilingLabel') }}</label>
+                <div class="ceiling-row">
+                  <input id="aiCeiling" type="number" class="form-control ceiling-input" dir="ltr"
+                         min="0" [attr.max]="bv.max" step="0.01" inputmode="decimal"
+                         formControlName="ceiling"
+                         [class.is-invalid]="!!ceilingError()"
+                         [attr.aria-invalid]="ceilingError() ? true : null"
+                         aria-describedby="aiCeilingHint" />
+                  <button type="submit" class="btn btn-primary" [disabled]="ceilingBusy() || !ceilingDirty()">
+                    @if (ceilingBusy()) { <span class="spinner-sm" aria-hidden="true"></span> {{ t('saving') }} } @else { {{ t('ceilingSave') }} }
+                  </button>
+                </div>
+                <div id="aiCeilingHint" class="form-text">{{ t('ceilingHint', { max: formatUsd(bv.max) }) }}</div>
+                @if (ceilingNote()) {
+                  <p class="note-line" role="status">{{ ceilingNote() }}</p>
+                }
+                @if (ceilingError()) {
+                  <p class="action-error" role="alert">{{ ceilingError() }}</p>
+                }
+              </form>
+            }
+          </div>
+        </section>
+
+        <!-- Limits for every account -->
+        <section class="card" aria-labelledby="aiLimitsTitle">
+          <div class="card-body">
+            <h3 id="aiLimitsTitle" class="sec-title">{{ t('limitsTitle') }}</h3>
+            <p class="sec-note">{{ t('limitsLead') }}</p>
+            @if (s.limits.isDefault) {
+              <p class="note-line">{{ t('limitsDefault') }}</p>
+            } @else if (limitsSavedAgo()) {
+              <p class="note-line">{{ limitsSavedAgo() }}</p>
+            }
+            <form [formGroup]="limitsForm" (ngSubmit)="saveLimits()" novalidate>
+              <div class="limit-grid">
+                @for (f of limitFields; track f.key) {
+                  <div class="limit-field">
+                    <label class="form-label" [for]="'aiLim-' + f.key">{{ t(f.label) }}</label>
+                    <input type="number" class="form-control" dir="ltr" inputmode="numeric"
+                           [id]="'aiLim-' + f.key" [formControlName]="f.key"
+                           [attr.min]="f.min" [attr.max]="f.max" step="1"
+                           [placeholder]="f.optional ? t('ovAssistantSameAsTeacher') : ''"
+                           [class.is-invalid]="limitInvalid(f.key)"
+                           [attr.aria-invalid]="limitInvalid(f.key) ? true : null"
+                           [attr.aria-describedby]="'aiLimHint-' + f.key" />
+                    @if (limitInvalid(f.key)) {
+                      <div class="invalid-feedback d-block">{{ rangeText(f) }}</div>
+                    }
+                    <div class="form-text" [id]="'aiLimHint-' + f.key">{{ t(f.hint) }}</div>
+                  </div>
+                }
+              </div>
+              @if (limitsForm.dirty) {
+                <p class="note-line" role="status">{{ t('limitsUnsaved') }}</p>
+              }
+              @if (limitsError()) {
+                <p class="action-error" role="alert">{{ limitsError() }}</p>
+              }
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" [disabled]="limitsBusy() || !limitsForm.dirty">
+                  @if (limitsBusy()) { <span class="spinner-sm" aria-hidden="true"></span> {{ t('saving') }} } @else { {{ t('limitsSave') }} }
+                </button>
+                @if (limitsForm.dirty) {
+                  <button type="button" class="btn btn-outline-secondary" [disabled]="limitsBusy()" (click)="undoLimits()">{{ t('limitsUndo') }}</button>
+                }
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+
+      <app-ai-overrides
+        class="mb-3"
+        [overrides]="s.teacherOverrides"
+        [limits]="s.limits"
+        [teachers]="teachers()"
+        [teachersFailed]="teachersFailed()"
+        (overridesChange)="onOverridesChange($event)" />
+    }
+  }
+
+  <!-- Usage and the connection test work even when the settings did not load. -->
+  <app-ai-usage class="mb-3" [teachers]="teachers()" [teachersFailed]="teachersFailed()" />
+  <app-ai-connection-check />
+</div>

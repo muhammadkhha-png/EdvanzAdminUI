@@ -1,0 +1,127 @@
+<div class="ai-page" [attr.dir]="lang() === 'ar' ? 'rtl' : 'ltr'" [attr.lang]="lang()">
+  <div class="page-header">
+    <div>
+      <h2 class="h4 mb-1">{{ t('title') }}</h2>
+      <p class="text-muted mb-0">{{ t('lead') }}</p>
+    </div>
+    <div class="btn-group btn-group-sm lang-switch" dir="ltr" role="group" aria-label="Interface language">
+      <button type="button" class="btn"
+        [class.btn-primary]="lang() === 'en'" [class.btn-outline-secondary]="lang() !== 'en'"
+        [attr.aria-pressed]="lang() === 'en'" (click)="setLang('en')">EN</button>
+      <button type="button" class="btn"
+        [class.btn-primary]="lang() === 'ar'" [class.btn-outline-secondary]="lang() !== 'ar'"
+        [attr.aria-pressed]="lang() === 'ar'" (click)="setLang('ar')">ع</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <div class="toolbar">
+        <div class="search">
+          <label class="visually-hidden" for="aiReportSearch">{{ t('searchLabel') }}</label>
+          <input id="aiReportSearch" type="search" class="form-control" dir="auto"
+                 [placeholder]="t('searchPh')" [formControl]="searchControl" />
+        </div>
+        @if (isFiltered()) {
+          <button type="button" class="btn btn-link btn-sm" (click)="clearFilters()">{{ t('clear') }}</button>
+        }
+      </div>
+
+      <app-filter-chips [options]="chips()" [value]="status()" [ariaLabel]="t('chipsLabel')"
+                        (valueChange)="onStatus($event)" />
+
+      @if (!store.isEmpty()) {
+        <div class="summary" aria-live="polite">
+          @if (store.loading() && !store.loadingMore()) {
+            <span class="spinner-sm" aria-hidden="true"></span>
+            <span>{{ isFiltered() ? t('searching') : t('loading') }}</span>
+          } @else {
+            <span>{{ summaryText() }}</span>
+          }
+        </div>
+      }
+
+      @if (!store.initialized() && store.loading()) {
+        <app-skeleton-rows [rows]="8" />
+      } @else if (store.failed() && store.items().length === 0) {
+        <div class="load-failed" role="alert">
+          <p class="mb-2">{{ t('loadFailed') }}</p>
+          <button type="button" class="btn btn-outline-primary btn-sm" (click)="store.reset()">{{ t('tryAgain') }}</button>
+        </div>
+      } @else if (store.isEmpty()) {
+        <app-empty-state
+          icon="◈"
+          [title]="isFiltered() ? t('noMatchTitle') : t('emptyTitle')"
+          [message]="isFiltered() ? t('noMatchMsg') : t('emptyMsg')"
+        />
+      } @else {
+        <div class="table-responsive" [class.refreshing]="store.loading() && !store.loadingMore()">
+          <table class="table align-middle">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('colStatus') }}</th>
+                <th scope="col">{{ t('colReport') }}</th>
+                <th scope="col">{{ t('colFrom') }}</th>
+                <th scope="col">{{ t('colTeacher') }}</th>
+                <th scope="col">{{ t('colApp') }}</th>
+                <th scope="col">{{ t('colSent') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of store.items(); track r.id) {
+                <tr class="row-link" tabindex="0" role="button"
+                    [class.is-new]="r.status === 'new'"
+                    [attr.aria-label]="openLabel(r)"
+                    (click)="open(r)" (keydown.enter)="open(r)" (keydown.space)="$event.preventDefault(); open(r)">
+                  <td class="cell-status">
+                    <app-status-pill [label]="statusPill(r.status).label" [tone]="statusPill(r.status).tone" />
+                    @if (r.reply) { <div class="sub">{{ t('replied') }}</div> }
+                  </td>
+                  <td class="report-cell">
+                    <div class="report-text" dir="auto">{{ r.text }}</div>
+                    <div class="tags">
+                      @if (r.route) { <span class="tag mono" dir="ltr">{{ r.route }}</span> }
+                      @if (r.screenshotFileId) { <span class="tag">{{ t('screenshot') }}</span> }
+                      @if (r.hasChat) { <span class="tag">{{ t('chat') }}</span> }
+                    </div>
+                  </td>
+                  <td class="cell-from" [attr.data-label]="t('colFrom')">
+                    <div>
+                      <div class="fw-medium"><bdi>{{ r.reporterName || '—' }}</bdi></div>
+                      <div class="sub">{{ roleLabel(r.reporterRole) }} ·
+                        @if (r.reporterPhone) { <span dir="ltr">{{ r.reporterPhone }}</span> } @else { {{ t('noPhone') }} }
+                      </div>
+                    </div>
+                  </td>
+                  <td class="cell-teacher" [attr.data-label]="t('colTeacher')"><bdi>{{ r.teacherName || '—' }}</bdi></td>
+                  <td class="cell-app sub" [attr.data-label]="t('colApp')"><span class="text-nowrap" dir="ltr">{{ appLine(r) }}</span></td>
+                  <td class="cell-sent" [attr.data-label]="t('colSent')" [title]="when(r.createdAt)">
+                    <span class="text-nowrap">{{ ago(r.createdAt) }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (store.hasMore()) {
+          <div class="infinite-scroll-sentinel" appInfiniteScroll
+               [appInfiniteScrollDisabled]="store.loading()" (scrolled)="store.loadMore()"></div>
+        }
+        @if (store.failed() && store.items().length > 0) {
+          <div class="list-footer" role="alert">
+            {{ t('moreFailed') }}
+            <button type="button" class="btn btn-link btn-sm p-0" (click)="store.loadMore()">{{ t('tryAgain') }}</button>
+          </div>
+        }
+        @if (store.loadingMore()) {
+          <div class="list-footer"><span class="spinner-sm"></span> {{ t('loadingMore') }}</div>
+        }
+      }
+    </div>
+  </div>
+
+  @if (openReportId(); as id) {
+    <app-ai-report-panel [reportId]="id" [lang]="lang()" (closed)="closePanel()" (changed)="onChanged()" />
+  }
+</div>

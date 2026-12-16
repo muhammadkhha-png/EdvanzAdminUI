@@ -1,0 +1,119 @@
+<section class="card" aria-labelledby="aiOvTitle">
+  <div class="card-body">
+    <div class="sec-head">
+      <h3 id="aiOvTitle" class="sec-title">{{ t('ovTitle') }}</h3>
+      <button type="button" class="btn btn-sm btn-outline-primary add-btn" (click)="openAdd()">+ {{ t('ovAdd') }}</button>
+    </div>
+    <p class="sec-note">{{ t('ovLead') }}</p>
+
+    @if (sorted().length === 0) {
+      <p class="empty-line">{{ t('ovEmpty') }}</p>
+    } @else {
+      <table class="table align-middle ov-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ t('ovColTeacher') }}</th>
+            <th scope="col">{{ t('ovColDaily') }}</th>
+            <th scope="col">{{ t('ovColMonthly') }}</th>
+            <th scope="col">{{ t('ovColAssistant') }}</th>
+            <th scope="col">{{ t('ovColState') }}</th>
+            <th scope="col">{{ t('ovColChanged') }}</th>
+            <th scope="col"><span class="visually-hidden">{{ t('ovEdit') }} / {{ t('ovRemove') }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (o of sorted(); track o.teacherId) {
+            <tr>
+              <td class="who-cell" [attr.data-label]="t('ovColTeacher')">
+                <a [routerLink]="['/teacher', o.teacherId]" class="teacher-link"><bdi>{{ nameOf(o) }}</bdi></a>
+                <span class="sub" dir="ltr">#{{ o.teacherId }}</span>
+              </td>
+              <td [attr.data-label]="t('ovColDaily')" [class.inherit]="o.dailyMessages == null">{{ cell(o.dailyMessages) }}</td>
+              <td [attr.data-label]="t('ovColMonthly')" [class.inherit]="o.monthlyMessages == null">{{ cell(o.monthlyMessages) }}</td>
+              <td [attr.data-label]="t('ovColAssistant')" [class.inherit]="o.assistantDailyMessages == null">{{ cell(o.assistantDailyMessages) }}</td>
+              <td [attr.data-label]="t('ovColState')">
+                <app-status-pill [label]="o.disabled ? t('ovStateOff') : t('ovStateOn')" [tone]="o.disabled ? 'gone' : 'live'" />
+              </td>
+              <td [attr.data-label]="t('ovColChanged')" [title]="when(o.updatedAt)">{{ ago(o.updatedAt) || t('none') }}</td>
+              <td class="row-actions">
+                <button type="button" class="btn btn-sm btn-outline-secondary" [attr.aria-label]="t('ovEdit') + ' — ' + nameOf(o)" (click)="openEdit(o)">{{ t('ovEdit') }}</button>
+                <button type="button" class="btn btn-sm btn-outline-danger" [attr.aria-label]="t('ovRemove') + ' — ' + nameOf(o)" (click)="askRemove(o)">{{ t('ovRemove') }}</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</section>
+
+@if (editing(); as e) {
+  <app-modal [heading]="dialogTitle()" width="560px" [dismissOnBackdrop]="false" (dismissed)="closeEdit()">
+    <form id="aiOvForm" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      @if (e.mode === 'add') {
+        <app-ai-teacher-input
+          [teachers]="teachers()"
+          [value]="formTeacherId()"
+          (valueChange)="formTeacherId.set($event)"
+          [label]="t('ovTeacherId')"
+          placeholder="42"
+          [hint]="teachersFailed() ? t('teacherListFailed') : t('ovTeacherIdHint')"
+          [foundText]="t('ovTeacherFound')"
+          [unknownText]="t('ovTeacherUnknown')"
+          [invalidText]="t('ovTeacherIdInvalid')"
+          [required]="true"
+          [forceShowErrors]="submitted()"
+          [disabled]="busy()" />
+        @if (alreadyHas()) {
+          <p class="note-line" role="status">{{ t('ovAlreadyHas') }}</p>
+        }
+      }
+      <div class="ov-fields">
+        @for (f of fields; track f.key) {
+          <div class="ov-field">
+            <label class="form-label" [for]="'aiOv-' + f.key">{{ t(f.label) }}</label>
+            <input type="number" class="form-control" dir="ltr" inputmode="numeric" step="1"
+                   [id]="'aiOv-' + f.key" [formControlName]="f.key"
+                   [attr.min]="f.min" [attr.max]="f.max"
+                   [placeholder]="t('ovInherit')"
+                   [class.is-invalid]="fieldInvalid(f.key)"
+                   [attr.aria-invalid]="fieldInvalid(f.key) ? true : null"
+                   [attr.aria-describedby]="'aiOvHint-' + f.key" />
+            @if (fieldInvalid(f.key)) {
+              <div class="invalid-feedback d-block">{{ rangeText(f) }}</div>
+            }
+            <div class="form-text" [id]="'aiOvHint-' + f.key">{{ inheritHint(f.key) }}</div>
+          </div>
+        }
+      </div>
+      <div class="form-check off-check">
+        <input class="form-check-input" type="checkbox" id="aiOvDisabled" formControlName="disabled" />
+        <label class="form-check-label" for="aiOvDisabled">{{ t('ovDisabled') }}</label>
+      </div>
+      @if (formError()) {
+        <p class="action-error" role="alert">{{ formError() }}</p>
+      }
+    </form>
+    <div modalActions class="action-buttons">
+      <button type="button" class="btn btn-outline-secondary" [disabled]="busy()" (click)="closeEdit()">{{ t('cancel') }}</button>
+      <button type="submit" form="aiOvForm" class="btn btn-primary" [disabled]="busy()">
+        @if (busy()) { <span class="spinner-sm" aria-hidden="true"></span> {{ t('saving') }} } @else { {{ t('ovSave') }} }
+      </button>
+    </div>
+  </app-modal>
+}
+
+@if (removing(); as o) {
+  <app-modal [heading]="t('ovRemoveTitle', { teacher: nameOf(o) })" [dismissOnBackdrop]="!removeBusy()" (dismissed)="cancelRemove()">
+    <p class="effect-line">{{ o.disabled ? t('ovRemoveEffectOff') : t('ovRemoveEffect') }}</p>
+    @if (removeError()) {
+      <p class="action-error" role="alert">{{ removeError() }}</p>
+    }
+    <div modalActions class="action-buttons">
+      <button type="button" class="btn btn-outline-secondary" [disabled]="removeBusy()" (click)="cancelRemove()">{{ t('ovKeep') }}</button>
+      <button type="button" class="btn btn-danger" [disabled]="removeBusy()" (click)="confirmRemove()">
+        @if (removeBusy()) { <span class="spinner-sm" aria-hidden="true"></span> {{ t('saving') }} } @else { {{ t('ovRemoveConfirm') }} }
+      </button>
+    </div>
+  </app-modal>
+}
