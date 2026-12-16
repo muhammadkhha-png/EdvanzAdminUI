@@ -92,14 +92,17 @@ export class AiAssistantAdminService {
       .pipe(map((r) => ({ row: r.data, message: r.message ?? null })));
   }
 
-  /** GET api/files/{fileId}/url — a short-lived link to the screenshot (owner + SuperAdmin only). */
+  /**
+   * GET api/files/{fileId}/url — a short-lived link to the screenshot (owner + SuperAdmin only).
+   * The API answers `data` = the link itself (a string, as every other caller of this route reads it).
+   */
   getFileUrl(fileId: string, o: AiCallOptions): Observable<string> {
     return this.http
-      .get<ApiResult<{ url: string }>>(`${this.base}/files/${encodeURIComponent(fileId)}/url`, {
+      .get<ApiResult<string | { url?: string } | null>>(`${this.base}/files/${encodeURIComponent(fileId)}/url`, {
         headers: this.headers(o),
         context: this.context(o),
       })
-      .pipe(map((r) => r.data?.url ?? ''));
+      .pipe(map((r) => (typeof r.data === 'string' ? r.data : (r.data?.url ?? ''))));
   }
 
   // ── Settings, budget and overrides ──────────────────────────────────────────
