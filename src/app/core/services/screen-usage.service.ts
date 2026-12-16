@@ -25,6 +25,28 @@ export interface ScreenUsageRow {
   weakScore: number;
 }
 
+/**
+ * One Feature Advisor suggestion over the range (counted on the server; one count per
+ * teacher per day for "shown"). Most pushed-back first.
+ */
+export interface SuggestionStatsRow {
+  feature: string;
+  teachers: number;
+  shown: number;
+  taps: number;
+  snoozed: number;
+  autoSnoozed: number;
+  dismissed: number;
+  adopted: number;
+  triggered: number;
+  /** 0–1, each over shown. */
+  tapRate: number;
+  dismissRate: number;
+  /** Snoozed by the teacher plus snoozed after three ignored days. */
+  snoozeRate: number;
+  adoptionRate: number;
+}
+
 /** GET /api/admin/usage/screens. */
 export interface ScreenUsageReport {
   from: string;
@@ -35,6 +57,8 @@ export interface ScreenUsageReport {
   teachers: number;
   totalOpens: number;
   screens: ScreenUsageRow[];
+  /** Absent from an older API; treat as none. */
+  suggestions?: SuggestionStatsRow[];
 }
 
 export interface ScreenUsageQuery {

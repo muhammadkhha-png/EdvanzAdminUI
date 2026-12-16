@@ -6,11 +6,15 @@ import {
   ScreenUsageRole,
   ScreenUsageRow,
   ScreenUsageService,
+  SuggestionStatsRow,
 } from '../../core/services/screen-usage.service';
-import { MEDIAN_TIME_LABELS, USAGE_ROLE_LABELS } from '../../shared/utils/feature-labels';
+import { ADVISOR_FEATURE_LABELS, MEDIAN_TIME_LABELS, USAGE_ROLE_LABELS } from '../../shared/utils/feature-labels';
 
 /** A rate at or above this is called out in words on the row. */
 const HIGH = { back: 0.4, error: 0.05, empty: 0.3 };
+
+/** A suggestion is called out when this share of the times it was shown ended in a push-back. */
+const PUSHBACK_HIGH = 0.5;
 
 const ROLES: (ScreenUsageRole | '')[] = ['', 'Teacher', 'Assistant', 'Center', 'CenterAssistant'];
 
@@ -144,6 +148,63 @@ function isoDay(d: Date): string {
           Median time is the bucket that holds the middle visit.
         </p>
       }
+
+      <section class="sugg" aria-labelledby="sugg-h">
+        <h2 id="sugg-h">Suggestions</h2>
+        <p class="sub">
+          What teachers did with the one-at-a-time suggestion on Home and in «كل المميزات». Shown
+          counts once per teacher per day. Adopted means the teacher used the feature after it was
+          suggested. Teachers only; the role filter does not apply.
+        </p>
+        @if (sugg().length === 0) {
+          <div class="empty small">
+            <p>No suggestion was shown in this range. Suggestions need FeatureAdvisor__Enabled on, and an app build that shows them.</p>
+          </div>
+        } @else {
+          <div class="t-scroll">
+            <table class="narrow">
+              <thead>
+                <tr>
+                  <th scope="col">Suggestion</th>
+                  <th scope="col">Teachers</th>
+                  <th scope="col">Shown</th>
+                  <th scope="col">Tapped</th>
+                  <th scope="col">Adopted</th>
+                  <th scope="col">Snoozed</th>
+                  <th scope="col">Dismissed</th>
+                  <th scope="col">From a moment</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (g of sugg(); track g.feature) {
+                  <tr>
+                    <td>
+                      {{ featureLabel(g.feature) }}
+                      <span class="code">{{ g.feature }}</span>
+                      @if (pushedBack(g)) {
+                        <span class="flag">Most teachers push it back</span>
+                      }
+                    </td>
+                    <td class="tnum">{{ g.teachers }}</td>
+                    <td class="tnum">{{ g.shown }}</td>
+                    <td class="tnum">{{ g.taps }} <span class="cap">{{ pct(g.tapRate) }}</span></td>
+                    <td class="tnum">{{ g.adopted }} <span class="cap">{{ pct(g.adoptionRate) }}</span></td>
+                    <td class="tnum">
+                      {{ g.snoozed + g.autoSnoozed }} <span class="cap">{{ pct(g.snoozeRate) }} · {{ g.autoSnoozed }} ignored 3 days</span>
+                    </td>
+                    <td class="tnum" [class.hi]="g.dismissRate >= pushbackHigh">{{ g.dismissed }} <span class="cap">{{ pct(g.dismissRate) }}</span></td>
+                    <td class="tnum">{{ g.triggered }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="fine">
+            Rates are over shown. «From a moment» counts the times the app noticed the right moment
+            (for example, a student code typed by hand three times). Most pushed-back first.
+          </p>
+        }
+      </section>
     }
   `,
   styles: [
@@ -187,6 +248,10 @@ function isoDay(d: Date): string {
       .hi { font-weight: 700; color: var(--risk); }
       .fine { margin-top: var(--s-3); font-size: var(--t-xs); color: var(--ink-3); max-width: 84ch; }
       .empty { padding: var(--s-7) 0; text-align: center; }
+      .empty.small { padding: var(--s-4) 0; }
+      .sugg { margin-top: var(--s-6); }
+      .sugg h2 { margin: 0; font-size: var(--t-lg); font-weight: 700; }
+      table.narrow { min-width: 760px; }
       .empty h2 { margin-bottom: var(--s-2); font-size: var(--t-md); }
       .empty p { color: var(--ink-3); margin: 0 auto var(--s-4); max-width: 60ch; }
       .sk {
@@ -206,6 +271,7 @@ export class ScreenUsageComponent {
 
   protected readonly roles = ROLES;
   protected readonly high = HIGH;
+  protected readonly pushbackHigh = PUSHBACK_HIGH;
 
   protected from = isoDay(new Date(Date.now() - 29 * 86_400_000));
   protected to = isoDay(new Date());
@@ -251,6 +317,18 @@ export class ScreenUsageComponent {
         );
       },
     });
+  }
+
+  /** Suggestion rows of the loaded report (an older API sends none). */
+  protected readonly sugg = computed<SuggestionStatsRow[]>(() => this.report()?.suggestions ?? []);
+
+  protected featureLabel(f: string): string {
+    return ADVISOR_FEATURE_LABELS[f] ?? f;
+  }
+
+  /** Said in words beside the colour: half or more of the showings ended in a snooze or a dismissal. */
+  protected pushedBack(g: SuggestionStatsRow): boolean {
+    return g.shown >= 5 && g.dismissRate + g.snoozeRate >= PUSHBACK_HIGH;
   }
 
   protected roleLabel(r: string): string {
