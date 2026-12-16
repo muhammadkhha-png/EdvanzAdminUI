@@ -82,7 +82,11 @@
             @for (l of c.links; track l.linkId + (l.viaStudentAccount ? 's' : 'p')) {
               <li>
                 <div class="link-main">
-                  <a [routerLink]="['/teacher', l.teacherId]" class="teacher">{{ l.teacherName }}</a>
+                  @if (supportOnly()) {
+                    <span class="teacher">{{ l.teacherName }}</span>
+                  } @else {
+                    <a [routerLink]="['/teacher', l.teacherId]" class="teacher">{{ l.teacherName }}</a>
+                  }
                   <span class="mono muted">{{ l.teacherCode }}</span>
                   <app-status-pill [label]="statusOf(l.status, l.isFollowing).label" [tone]="statusOf(l.status, l.isFollowing).tone" />
                   @if (d.actionsEnabled && canEnd(l)) {
@@ -132,7 +136,11 @@
         @for (p of d.portalFollowsByPhone; track p.accessId) {
           <li>
             <div class="link-main">
-              <a [routerLink]="['/teacher', p.teacherId]" class="teacher">{{ p.teacherName }}</a>
+              @if (supportOnly()) {
+                <span class="teacher">{{ p.teacherName }}</span>
+              } @else {
+                <a [routerLink]="['/teacher', p.teacherId]" class="teacher">{{ p.teacherName }}</a>
+              }
               <span class="mono muted">{{ p.teacherCode }}</span>
               <app-status-pill [label]="p.status === 'Active' ? 'Following' : 'Waiting for the teacher'"
                                [tone]="p.status === 'Active' ? 'live' : 'risk'" />

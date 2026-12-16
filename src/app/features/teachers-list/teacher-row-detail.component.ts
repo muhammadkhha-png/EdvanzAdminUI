@@ -51,6 +51,12 @@ import { formatDate, timeAgo } from '../../shared/utils/time-format';
               <dt>Teacher last signed in</dt>
               <dd>{{ row().lastLoginAt ? ago(row().lastLoginAt) : 'never' }}</dd>
             </div>
+            <div>
+              <dt>Governorate · city</dt>
+              <dd [attr.data-tone]="row().governorate ? null : 'gone'">
+                {{ row().governorate ? (row().governorateName || row().governorate) + ' · ' + (row().city || '—') : 'Not stated yet' }}
+              </dd>
+            </div>
             @if (row().salesRepName) {
               <div>
                 <dt>Sold by</dt>

@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { AuthService } from '../../core/services/auth.service';
 import { AdminConsoleService, ConsoleSearch, ConsoleSearchHit } from '../../core/services/admin-console.service';
 
 /**
@@ -28,7 +29,7 @@ import { AdminConsoleService, ConsoleSearch, ConsoleSearchHit } from '../../core
         #box
         type="search"
         class="box"
-        placeholder="Search teachers, students, accounts, assistants"
+        [placeholder]="auth.isSupportOnly() ? 'Search student and parent accounts' : 'Search teachers, students, accounts, assistants'"
         aria-label="Search everything"
         autocomplete="off"
         role="combobox"
@@ -192,6 +193,8 @@ import { AdminConsoleService, ConsoleSearch, ConsoleSearchHit } from '../../core
 export class GlobalSearchComponent {
   private readonly api = inject(AdminConsoleService);
   private readonly router = inject(Router);
+  /** A staff account (SupportAdmin) gets only the account groups back from the server. */
+  protected readonly auth = inject(AuthService);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
   protected readonly query = new FormControl('', { nonNullable: true });

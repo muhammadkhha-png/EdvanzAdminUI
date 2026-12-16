@@ -21,6 +21,10 @@ export const FEATURE_LABELS: Record<string, string> = {
   ParentPortal: 'Parent portal',
   // In-app one-way messages to students (added 2026-09-28) — distinct from the WhatsApp "Messaging".
   Announcements: 'Messages to students',
+  // Server-run ads in the app (added 2026-12-02; admin route /promotions). Not a plan module.
+  Promotions: 'Ads',
+  // SuperAdmin-editable WhatsApp texts to parents (added 2026-12-03; admin route /whatsapp-templates). Not a plan module.
+  WhatsAppTemplates: 'WhatsApp texts',
 };
 
 /** How often the account is worked. */
@@ -94,3 +98,23 @@ export const USAGE_ROLE_LABELS: Record<string, string> = {
   Center: 'Centres',
   CenterAssistant: 'Centre assistants',
 };
+
+/**
+ * Teacher / centre location (2026-12-08). The owner fixed the Arabic: the city field
+ * is «المدينة أو المركز» and the support call-list filter is «ناقص المحافظة». The
+ * console is English-first, so each label carries the Arabic the teacher sees in the
+ * app beside it — support reads the same words on the phone as on the screen.
+ */
+export const LOCATION_LABELS = {
+  governorate: 'Governorate',
+  governorateAr: 'المحافظة',
+  city: 'City or town',
+  cityAr: 'المدينة أو المركز',
+  location: 'Location',
+  notStated: 'Not stated yet',
+  missing: 'Missing governorate',
+  missingAr: 'ناقص المحافظة',
+  stated: 'Has governorate + city',
+  anyLocation: 'Any location',
+  anyGovernorate: 'Any governorate',
+} as const;

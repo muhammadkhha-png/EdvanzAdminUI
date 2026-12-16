@@ -43,6 +43,10 @@ export interface CreateCenterRequest {
   phoneNumber?: string;
   email?: string;
   languagePreference?: 'en' | 'ar';
+  /** Optional (2026-12-08): the centre's own governorate code. Pairs with city. */
+  governorate?: string;
+  /** Optional (2026-12-08): the centre's own city or town, 2..60 characters. */
+  city?: string;
 }
 
 // ── Center's teachers (GET /api/admin/centers/{id}/teachers) ─────────────────
@@ -118,6 +122,8 @@ export interface ActivateCenterSubscriptionRequest extends CenterQuota {
   centerId: number;
   durationDays?: number;
   note?: string;
+  /** API 2026-12-05: 'Paid' (default when omitted) or 'FreeTrial'. A free trial records no price. */
+  periodType?: 'Paid' | 'FreeTrial';
 }
 
 /**

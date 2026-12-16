@@ -1,0 +1,149 @@
+<div class="page-header">
+  <div>
+    <h2 class="h4 mb-1">WhatsApp texts</h2>
+    <p class="text-muted mb-0">
+      Every WhatsApp message parents get from a teacher's number. A saved change is used for new messages within a
+      minute — no app update needed.
+      @if (editedCount() > 0) {
+        <strong>{{ editedCount() }} edited.</strong>
+      }
+    </p>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="card"><div class="card-body"><span class="spinner-sm"></span> Loading…</div></div>
+} @else if (loadError()) {
+  <div class="card">
+    <div class="card-body text-center py-5">
+      <p class="text-muted mb-3">Could not load the WhatsApp texts.</p>
+      <button type="button" class="btn btn-outline-primary" (click)="load()">Retry</button>
+    </div>
+  </div>
+} @else {
+  <div class="wa-layout">
+    <nav class="card wa-list" aria-label="WhatsApp texts">
+      @for (g of groups; track g.id) {
+        <div class="wa-group">
+          <h3 class="wa-group-title">{{ g.label }}</h3>
+          <p class="wa-group-hint">{{ g.hint }}</p>
+          @for (t of inGroup(g.id); track t.key) {
+            <button
+              type="button"
+              class="wa-item"
+              [class.active]="t.key === selectedKey()"
+              [attr.aria-current]="t.key === selectedKey() ? 'true' : null"
+              (click)="open(t)"
+            >
+              <span class="wa-item-ar" dir="rtl" lang="ar">{{ titleAr(t) }}</span>
+              <span class="wa-item-en">{{ titleEn(t) }}</span>
+              @if (t.isCustom) {
+                <span class="badge text-bg-warning wa-badge">Edited</span>
+              }
+            </button>
+          }
+        </div>
+      }
+    </nav>
+
+    @if (selected(); as t) {
+      <section class="card wa-editor">
+        <div class="card-body">
+          <div class="wa-editor-head">
+            <div>
+              <h3 class="wa-title" dir="rtl" lang="ar">{{ titleAr(t) }}</h3>
+              <div class="text-muted small">
+                {{ titleEn(t) }}
+                @if (t.isCustom) {
+                  · Edited {{ t.updatedAt?.slice(0, 16)?.replace('T', ' ') }} UTC
+                } @else {
+                  · Original text
+                }
+              </div>
+            </div>
+          </div>
+
+          @if (t.placeholders.length > 0) {
+            <div class="wa-chips" aria-label="Placeholders — click to insert at the cursor">
+              @for (p of t.placeholders; track p.name) {
+                <button
+                  type="button"
+                  class="wa-chip"
+                  [class.required]="p.required"
+                  [class.missing]="p.required && !isUsed(p)"
+                  [title]="'Example: ' + p.sample"
+                  (click)="insert(p)"
+                >
+                  <span dir="rtl" lang="ar">{{ placeholderLabel(p) }}</span>
+                  <code dir="ltr">{{ token(p.name) }}</code>
+                  @if (p.required) {
+                    <span class="wa-chip-req">required</span>
+                  }
+                </button>
+              }
+            </div>
+          }
+          @if (t.requiredWords.length > 0) {
+            <p class="small text-muted mb-2">
+              Must keep the word
+              @for (w of t.requiredWords; track w) {
+                <strong dir="rtl" lang="ar">«{{ w }}»</strong>
+              }
+              — parents send it to stop or restart the messages.
+            </p>
+          }
+
+          <label class="form-label" for="wa-body">Text</label>
+          <textarea
+            #editor
+            id="wa-body"
+            class="form-control wa-textarea"
+            dir="rtl"
+            lang="ar"
+            rows="7"
+            [value]="draft()"
+            (input)="onInput($any($event.target).value)"
+          ></textarea>
+
+          <div class="wa-actions">
+            <button type="button" class="btn btn-primary" [disabled]="!canSave()" (click)="save()">
+              @if (saving()) {
+                <span class="spinner-sm"></span>
+              }
+              Save
+            </button>
+            <button type="button" class="btn btn-outline-secondary" [disabled]="!dirty() || saving()" (click)="discard()">
+              Discard changes
+            </button>
+            <button type="button" class="btn btn-link" [disabled]="saving() || draft() === t.defaultBody" (click)="useDefault()">
+              Load the original into the editor
+            </button>
+            @if (t.isCustom) {
+              <button type="button" class="btn btn-outline-danger ms-auto" [disabled]="saving()" (click)="reset()">
+                Reset to original
+              </button>
+            }
+          </div>
+
+          <h4 class="wa-preview-title">Preview with sample data</h4>
+          @if (preview(); as p) {
+            @if (p.problems.length > 0) {
+              <ul class="wa-problems" role="alert">
+                @for (pr of p.problems; track pr.code + (pr.name ?? '')) {
+                  <li dir="rtl" lang="ar">{{ pr.message }}</li>
+                }
+              </ul>
+            }
+            <div class="wa-phone" [class.stale]="previewLoading()">
+              <div class="wa-bubble" dir="rtl" lang="ar">{{ p.text }}</div>
+            </div>
+          } @else if (previewFailed()) {
+            <p class="text-muted small">The preview could not be loaded. Keep typing to try again.</p>
+          } @else {
+            <p class="text-muted small"><span class="spinner-sm"></span> Preparing the preview…</p>
+          }
+        </div>
+      </section>
+    }
+  </div>
+}

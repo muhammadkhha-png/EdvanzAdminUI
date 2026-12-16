@@ -8,6 +8,7 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import {
   CurrentSubscriptionDto,
+  SubscriptionPeriodType,
   SubscriptionPlanType,
   planTypeLabel,
 } from '../../../core/models/subscription.model';
@@ -297,6 +298,20 @@ import { ConfirmDialogService } from '../../../shared/components/confirm-dialog/
       </p>
     </div>
 
+    <div class="mb-2">
+      <label class="form-label d-block mb-1">Paid or free trial</label>
+      <div class="btn-group btn-group-sm w-100" role="group">
+        <input type="radio" class="btn-check" formControlName="periodType" value="Paid" id="per-paid" />
+        <label class="btn btn-outline-primary" for="per-paid">Paid</label>
+        <input type="radio" class="btn-check" formControlName="periodType" value="FreeTrial" id="per-trial" />
+        <label class="btn btn-outline-primary" for="per-trial">Free trial</label>
+      </div>
+      <p class="text-muted small mt-1 mb-0">
+        Same plan and the same features either way. Free trial only marks this period as a trial,
+        so the CRM can tell a trial that ended from a paying teacher who left. The teacher does not see it.
+      </p>
+    </div>
+
     <div class="row g-2">
       <div class="col-sm-6">
         <label class="form-label" for="act-start">Start date</label>
@@ -501,6 +516,8 @@ export class SubscriptionPanelComponent implements OnInit {
 
   protected readonly activateForm = this.fb.nonNullable.group({
     planType: ['Full'],
+    // Paid unless the admin picks Free trial (owner decision 2026-12-05).
+    periodType: ['Paid' as SubscriptionPeriodType],
     startDate: [''],
     endDate: [''],
     // Blank means "leave the limit alone" — a number box that defaults to 0 would
@@ -560,7 +577,7 @@ export class SubscriptionPanelComponent implements OnInit {
   }
 
   protected activate(): void {
-    const { startDate, endDate, planType, removeExistingLinks, studentCapacity, linkedStudentCapacity } =
+    const { startDate, endDate, planType, periodType, removeExistingLinks, studentCapacity, linkedStudentCapacity } =
       this.activateForm.getRawValue();
     const start = startDate ? this.toUtc(startDate) : null;
     const end = endDate ? this.toUtc(endDate) : null;
@@ -578,8 +595,11 @@ export class SubscriptionPanelComponent implements OnInit {
           endDate: end,
           studentCapacity: students,
           linkedStudentCapacity: linked,
+          periodType,
         })
-        .subscribe((sub) => this.applyResult(sub, 'Subscription activated.'));
+        .subscribe((sub) =>
+          this.applyResult(sub, periodType === 'FreeTrial' ? 'Free trial activated.' : 'Subscription activated.'),
+        );
       return;
     }
 
@@ -590,12 +610,18 @@ export class SubscriptionPanelComponent implements OnInit {
       removeExistingLinks,
       // One number: a managerial plan has no app accounts to limit.
       studentCapacity: students,
+      periodType,
     };
     (plan === 'ManagerialPlus'
       ? this.subscriptionService.activateManagerialPlus(request)
       : this.subscriptionService.activateManagerial(request)
     ).subscribe((sub) =>
-      this.applyResult(sub, `${planTypeLabel(plan)} subscription activated.`),
+      this.applyResult(
+        sub,
+        periodType === 'FreeTrial'
+          ? `${planTypeLabel(plan)} free trial activated.`
+          : `${planTypeLabel(plan)} subscription activated.`,
+      ),
     );
   }
 

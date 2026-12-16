@@ -89,6 +89,17 @@ export class AuthService {
   hasRole(role: string): boolean {
     return this.tokenService.hasRole(role);
   }
+
+  /**
+   * True for a console STAFF account (role SupportAdmin, 2026-12-01): it works with student and
+   * parent accounts only and must never be offered a teacher record, list or filter. The API
+   * refuses those endpoints for this role anyway; this flag keeps the console from showing links
+   * that could only lead to "Access denied".
+   */
+  readonly isSupportOnly = computed(() => {
+    const roles = this.userState()?.roles ?? [];
+    return roles.includes('SupportAdmin') && !roles.includes('SuperAdmin');
+  });
   /**
  * POST /api/Auth/admin/force-change-password — SuperAdmin only. Resets any
  * user's password without old-password verification and revokes every

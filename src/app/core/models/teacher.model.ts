@@ -62,6 +62,8 @@ export interface TeacherProfile {
   userId: number;
   teacherCode: string;
   fullName: string;
+  /** Login name — returned to the SuperAdmin only (2026-12-01); absent on older servers. */
+  username?: string | null;
   email?: string;
   phoneNumber?: string;
   /** "Students in account" — every student the teacher adds and manages. Not priced. */
@@ -85,6 +87,16 @@ export interface TeacherProfile {
   /** Current capacity package id (added to TeacherProfileDto) so edit can preselect it. */
   studentCapacityPackageId?: number | null;
   activeSubscription?: TeacherSubscriptionDto;
+  // ── Location (2026-12-08). Keys always present on a current server (null = not
+  // stated yet); absent on an older server, so every reader treats undefined as null.
+  /** Governorate wire code (e.g. "Dakahlia"), or null. */
+  governorate?: string | null;
+  /** Governorate name in the request's Accept-Language, or null. */
+  governorateName?: string | null;
+  /** City or town («المدينة أو المركز»), or null. */
+  city?: string | null;
+  /** App-only prompt flag; always false for a SuperAdmin read. Not used by the console. */
+  askLocation?: boolean;
 }
 
 // ── Subject lookup (GET /api/teacher/subjects) ───────────────────────────────
@@ -135,6 +147,11 @@ export interface CreateTeacherSignUpRequest {
   linkedStudentCapacity?: number;
   customSubject?: string;
   idImage?: File | null;
+  /** Governorate code from GET /api/teacher/governorates (2026-12-08). Pairs with city.
+   *  Required by the console's own form for NEW teachers; never by the server for a browser. */
+  governorate?: string;
+  /** City or town («المدينة أو المركز»), 2..60 characters. Pairs with governorate. */
+  city?: string;
 }
 
 // ── Update teacher profile (PUT /api/teacher/{id}/profile) ───────────────────
@@ -215,4 +232,22 @@ export interface DashboardSummary {
 export interface TeacherLookupItem {
   id: number;
   fullName: string;
+}
+
+// ── Admin edit of an account's name / login name / phone (2026-12-01) ────────
+/** PUT /api/admin/accounts/{userId}/identity — omitted field = unchanged. */
+export interface AdminUpdateAccountIdentityRequest {
+  fullName?: string;
+  username?: string;
+  phoneNumber?: string;
+  clearPhoneNumber?: boolean;
+}
+
+export interface AdminAccountIdentity {
+  userId: number;
+  userType: string;
+  fullName: string;
+  username: string;
+  phoneNumber?: string | null;
+  changed: string[];
 }

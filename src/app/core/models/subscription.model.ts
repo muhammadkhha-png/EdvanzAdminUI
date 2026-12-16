@@ -51,6 +51,12 @@ export interface CurrentSubscriptionDto {
   renewalAmountEGP?: number;
 }
 
+/**
+ * Whether a period is paid for or a free trial (API 2026-12-05). Omitted on a request = Paid.
+ * Same plan, same period — only the record differs (the CRM tells lost trials from lost subscribers).
+ */
+export type SubscriptionPeriodType = 'Paid' | 'FreeTrial';
+
 /** POST /api/admin/subscriptions/activate */
 export interface AdminActivateRequest {
   teacherId: number;
@@ -64,6 +70,8 @@ export interface AdminActivateRequest {
    * the amount — so sending it here prices the plan the admin just agreed.
    */
   linkedStudentCapacity?: number | null;
+  /** Paid (default when omitted) or FreeTrial. */
+  periodType?: SubscriptionPeriodType;
 }
 
 /**
@@ -86,6 +94,8 @@ export interface AdminActivateManagerialRequest {
    * is no second limit to set and both are priced flat regardless of it.
    */
   studentCapacity?: number | null;
+  /** Paid (default when omitted) or FreeTrial. */
+  periodType?: SubscriptionPeriodType;
 }
 
 /** POST /api/admin/subscriptions/extend */

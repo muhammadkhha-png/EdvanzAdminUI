@@ -138,6 +138,19 @@ const REJECTION_REASON_MAX = 500;
               <label class="form-label">Note (optional)</label>
               <input type="text" class="form-control" formControlName="note" maxlength="300" />
             </div>
+            <div class="col-12">
+              <label class="form-label d-block mb-1">Paid or free trial</label>
+              <div class="btn-group btn-group-sm" role="group">
+                <input type="radio" class="btn-check" formControlName="periodType" value="Paid" id="cper-paid" />
+                <label class="btn btn-outline-primary" for="cper-paid">Paid</label>
+                <input type="radio" class="btn-check" formControlName="periodType" value="FreeTrial" id="cper-trial" />
+                <label class="btn btn-outline-primary" for="cper-trial">Free trial</label>
+              </div>
+              <p class="text-muted small mt-1 mb-0">
+                Saving starts a new period. Pick Free trial again if this centre is still on its trial.
+                A free trial records no price.
+              </p>
+            </div>
           </div>
 
           @if (activateMismatch()) {
@@ -396,6 +409,8 @@ export class CenterSubscriptionPanelComponent implements OnInit {
     studentCapacityUnderManagerialPlus: [0, [Validators.required, Validators.min(0)]],
     durationDays: [DEFAULT_DURATION_DAYS, [Validators.required, Validators.min(1)]],
     note: [''],
+    // Paid unless the admin picks Free trial (owner decision 2026-12-05).
+    periodType: ['Paid' as 'Paid' | 'FreeTrial'],
   });
 
   // ── Pending request (single row — read straight off the subscription payload) ──
@@ -480,13 +495,16 @@ export class CenterSubscriptionPanelComponent implements OnInit {
       studentCapacityUnderManagerialPlus: raw.studentCapacityUnderManagerialPlus,
       durationDays: raw.durationDays,
       note: raw.note.trim() || undefined,
+      periodType: raw.periodType,
     };
 
     this.centerService.activateSubscription(req).subscribe({
       next: () => {
         // Response data is just "ok" — re-fetch the real subscription.
         this.activating.set(false);
-        this.toast.success('Center subscription updated.');
+        this.toast.success(
+          raw.periodType === 'FreeTrial' ? 'Center free trial saved.' : 'Center subscription updated.',
+        );
         this.load();
       },
       error: () => this.activating.set(false),

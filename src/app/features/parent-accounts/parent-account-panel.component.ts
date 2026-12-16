@@ -1,3 +1,4 @@
+import { AuthService } from '../../core/services/auth.service';
 import { Component, inject, input, OnChanges, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -37,6 +38,8 @@ interface PendingAction {
 })
 export class ParentAccountPanelComponent implements OnChanges {
   private readonly service = inject(ParentAccountService);
+  /** Staff accounts (SupportAdmin) see the teacher's NAME to identify a link, never a link into the teacher record. */
+  protected readonly supportOnly = inject(AuthService).isSupportOnly;
   private readonly toast = inject(ToastService);
 
   readonly parentUserId = input.required<number>();

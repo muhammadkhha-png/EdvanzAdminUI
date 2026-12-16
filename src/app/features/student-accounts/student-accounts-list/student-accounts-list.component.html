@@ -8,6 +8,7 @@
 <div class="card">
   <div class="card-body">
     <div class="filters-row mb-3">
+      @if (!supportOnly()) {
       <div class="filter-teacher">
         <app-searchable-select
           [options]="teacherOptions()"
@@ -18,6 +19,7 @@
           (selectedValueChange)="onTeacherFilterChange($event)"
         />
       </div>
+      }
       <div class="filter-search">
         <label class="visually-hidden" for="accountSearch">Search student accounts</label>
         <input
