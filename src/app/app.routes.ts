@@ -155,6 +155,18 @@ export const APP_ROUTES: Routes = [
           ).then((m) => m.TeacherIndependenceRequestsComponent),
       },
       {
+        // Usage insights («رؤى الاستخدام», 2026-12-16): how each role uses the app,
+        // ranked into things to fix / make easier / add / promote, with the tables
+        // behind them. Counts only; SuperAdmin only.
+        path: 'product-insights',
+        canActivate: [permissionGuard],
+        data: { breadcrumb: 'Usage insights', roles: ['SuperAdmin'] },
+        loadComponent: () =>
+          import('./features/product-insights/product-insights.component').then(
+            (m) => m.ProductInsightsComponent,
+          ),
+      },
+      {
         path: 'app-version',
         canActivate: [permissionGuard],
         data: { breadcrumb: 'App version', roles: ['SuperAdmin'] },

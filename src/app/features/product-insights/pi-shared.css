@@ -1,0 +1,265 @@
+/* Shared by every Usage insights tab. The console's tokens only (styles.css). */
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+}
+.bar .grow {
+  flex: 1 1 auto;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: 40px;
+  padding: 0 var(--s-4);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--quiet-soft);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) {
+  background: var(--rule);
+  color: var(--ink);
+}
+.btn:focus-visible,
+.link:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.btn.primary {
+  background: var(--accent);
+  color: #fff;
+}
+.btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  color: #fff;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--t-sm);
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+select,
+input[type='search'] {
+  min-height: 40px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--t-sm);
+  color: var(--ink);
+}
+
+/* A failed read: says so, offers the retry. Never an empty state. */
+.fail,
+.empty {
+  padding: var(--s-6) var(--s-4);
+  text-align: center;
+  background: var(--surface);
+  border-radius: var(--r-md);
+}
+.fail h2,
+.empty h2 {
+  margin: 0 0 var(--s-2);
+  font-size: var(--t-md);
+  font-weight: 650;
+}
+.fail h2 {
+  color: var(--gone);
+}
+.fail p,
+.empty p {
+  margin: 0 auto var(--s-4);
+  max-width: 60ch;
+  font-size: var(--t-sm);
+  color: var(--ink-3);
+}
+.empty p:last-child {
+  margin-bottom: 0;
+}
+
+/* Wide tables scroll inside their own box; the page never scrolls sideways. */
+.t-scroll {
+  overflow-x: auto;
+  background: var(--surface);
+  border-radius: var(--r-md);
+  -webkit-overflow-scrolling: touch;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+}
+thead th {
+  padding: var(--s-3);
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--ink-3);
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+tbody td {
+  padding: var(--s-3);
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule);
+}
+tbody tr:last-child td,
+tbody tr:last-child th {
+  border-bottom: 0;
+}
+thead th.num,
+th.num,
+td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sort.on {
+  color: var(--ink);
+}
+.sort:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.name {
+  display: block;
+  color: var(--ink);
+  font-weight: 550;
+}
+.ar {
+  display: block;
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+}
+.code {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+  word-break: break-all;
+}
+.cap {
+  display: block;
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+  line-height: 1.4;
+}
+.muted {
+  color: var(--ink-4);
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.window {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--quiet-soft);
+  border-radius: var(--r-sm);
+}
+.window button {
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  font: inherit;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.window button.on {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+}
+.window button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sk-row {
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: var(--r-sm);
+  background: var(--quiet-soft);
+  animation: pi-sk 1.2s ease-in-out infinite;
+}
+@keyframes pi-sk {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-row {
+    animation: none;
+  }
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+  .bar {
+    gap: var(--s-2);
+  }
+  select,
+  input[type='search'] {
+    width: 100%;
+  }
+}
