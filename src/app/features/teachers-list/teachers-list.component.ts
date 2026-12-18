@@ -29,6 +29,9 @@ const PAGE_SIZE = 25;
  * account plus every action an admin can take on it — including the destructive ones,
  * which a previous merge of these screens quietly dropped.
  */
+/** The list's default population: teachers with a current subscription (trial included). */
+const DEFAULT_SUBSCRIPTION = 'Subscribed';
+
 @Component({
   selector: 'app-teachers-list',
   standalone: true,
@@ -68,7 +71,8 @@ const PAGE_SIZE = 25;
       />
 
       <select [formControl]="subscription" aria-label="Subscription">
-        <option value="">Any subscription</option>
+        <option value="Subscribed">Subscribed (any current period)</option>
+        <option value="any">Everyone</option>
         <option value="Active">Paying</option>
         <option value="ExpiringSoon">Ending soon</option>
         <option value="Expired">Not paying</option>
@@ -606,7 +610,11 @@ export class TeachersListComponent {
   protected readonly loc = LOCATION_LABELS;
 
   protected readonly search = new FormControl('', { nonNullable: true });
-  protected readonly subscription = new FormControl('', { nonNullable: true });
+  /**
+   * 'Subscribed' (the default, owner 2026-12-18: the usage list counts subscribed teachers — any current
+   * period, trial included = the server's subscribedOnly), 'any' = everyone, or one status.
+   */
+  protected readonly subscription = new FormControl(DEFAULT_SUBSCRIPTION, { nonNullable: true });
   protected readonly plan = new FormControl('', { nonNullable: true });
   protected readonly activity = new FormControl('', { nonNullable: true });
   protected readonly neverUsed = new FormControl('', { nonNullable: true });
@@ -638,7 +646,7 @@ export class TeachersListComponent {
   protected readonly anyFilter = computed(
     () =>
       !!this.search.value ||
-      !!this.subscription.value ||
+      this.subscription.value !== DEFAULT_SUBSCRIPTION ||
       !!this.plan.value ||
       !!this.activity.value ||
       !!this.neverUsed.value ||
@@ -742,7 +750,7 @@ export class TeachersListComponent {
       relativeTo: this.route,
       queryParams: {
         q: this.search.value || null,
-        subscription: this.subscription.value || null,
+        subscription: this.subscription.value === DEFAULT_SUBSCRIPTION ? null : this.subscription.value,
         plan: this.plan.value || null,
         activity: this.activity.value || null,
         feature: this.neverUsed.value || null,
@@ -819,7 +827,8 @@ export class TeachersListComponent {
     }
 
     if (this.search.value.trim()) q.search = this.search.value.trim();
-    if (this.subscription.value) q.subscriptionStatus = this.subscription.value;
+    if (this.subscription.value === DEFAULT_SUBSCRIPTION) q.subscribedOnly = true;
+    else if (this.subscription.value && this.subscription.value !== 'any') q.subscriptionStatus = this.subscription.value;
     if (this.plan.value) q.planType = this.plan.value;
     if (this.activity.value) q.isActive = this.activity.value === 'yes';
     if (this.neverUsed.value) q.neverUsedFeature = this.neverUsed.value as UsageQuery['neverUsedFeature'];
@@ -863,9 +872,9 @@ export class TeachersListComponent {
   }
 
   protected clearFilters(): void {
+    this.subscription.setValue(DEFAULT_SUBSCRIPTION, { emitEvent: false });
     for (const c of [
       this.search,
-      this.subscription,
       this.plan,
       this.activity,
       this.neverUsed,
