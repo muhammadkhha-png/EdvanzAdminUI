@@ -95,8 +95,15 @@ interface NavGroup {
         text-align: center;
       }
 
+      /* 2026-12-18: the host is the flex item of the 100vh layout; without this the column grew to its
+         content, the layout clipped it, and the menu's lower items could not be scrolled to. */
+      :host {
+        display: flex;
+        min-height: 0;
+      }
       .sidebar {
         width: 244px;
+        overscroll-behavior: contain;
         background: var(--ink);
         color: #d9dde6;
         display: flex;
@@ -172,6 +179,7 @@ interface NavGroup {
           top: 0;
           left: 0;
           height: 100vh;
+          height: 100dvh;
           z-index: var(--z-drawer);
           transform: translateX(-100%);
           transition: transform 0.22s ease;
