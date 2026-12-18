@@ -3,6 +3,9 @@ import { TeacherLookupItem } from '../../core/models/teacher.model';
 
 let nextId = 0;
 
+/** At most this many names under the box. */
+const MAX_SUGGESTIONS = 20;
+
 /**
  * A teacher picked BY ID, with the names as suggestions: a plain text box whose datalist offers
  * "name — #id", so a keyboard, a paste of an ID and a screen reader all work. The resolved name is
@@ -31,7 +34,7 @@ let nextId = 0;
       (blur)="touched.set(true)"
     />
     <datalist [id]="listId">
-      @for (t of teachers() ?? []; track t.id) {
+      @for (t of suggestions(); track t.id) {
         <option [value]="t.id" [label]="t.fullName + ' — #' + t.id"></option>
       }
     </datalist>
@@ -78,6 +81,25 @@ export class AiTeacherInputComponent implements OnChanges {
   protected readonly text = signal('');
   protected readonly touched = signal(false);
   private readonly unreadable = signal(false);
+
+  /**
+   * The suggestions shown: only teachers matching what is typed, at most MAX_SUGGESTIONS, none while the
+   * box is empty. 2026-12-18: the datalist used to hold EVERY teacher, and the add dialog focuses this box
+   * on open — the browser froze laying out the whole list.
+   */
+  protected readonly suggestions = computed(() => {
+    const q = this.text().trim().replace(/^#/, '').toLowerCase();
+    const all = this.teachers();
+    if (!q || !all) return [];
+    const out: TeacherLookupItem[] = [];
+    for (const t of all) {
+      if (String(t.id).startsWith(q) || t.fullName.toLowerCase().includes(q)) {
+        out.push(t);
+        if (out.length === MAX_SUGGESTIONS) break;
+      }
+    }
+    return out;
+  });
 
   protected readonly resolvedName = computed(() => {
     const id = this.value();
