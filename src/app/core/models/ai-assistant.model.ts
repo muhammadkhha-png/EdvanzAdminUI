@@ -262,3 +262,35 @@ export interface ConnectionCheckResult {
   exchange: ConnectionExchange | null;
   ping: ConnectionPingResult | null;
 }
+
+// ── «زكي» questions per teacher (2026-12-20, api/admin/ai-assistant/questions) ──
+
+/** A teacher whose accounts asked the assistant in the range. */
+export interface ZakiQuestionTeacher {
+  teacherId: number;
+  name: string;
+  questions: number;
+  /** Distinct people (teacher + assistants) who asked. */
+  people: number;
+  lastAskedAt: string;
+}
+
+export interface ZakiMessage {
+  id: number;
+  kind: 'question' | 'answer';
+  text: string;
+  isReport: boolean;
+  at: string;
+}
+
+export interface ZakiConversation {
+  id: number;
+  title: string;
+  askedByUserId: number;
+  askedByName: string;
+  /** teacher · assistant · centre · other */
+  askedByRole: string;
+  startedAt: string;
+  lastMessageAt: string;
+  messages: ZakiMessage[];
+}

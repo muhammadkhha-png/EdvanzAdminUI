@@ -15,6 +15,7 @@ import { formatUsd, ltr, percentOf, timeAgoLang } from './ai-format';
 import { AiOverridesComponent } from './ai-overrides.component';
 import { AiUsageComponent } from './ai-usage.component';
 import { AiConnectionCheckComponent } from './ai-connection-check.component';
+import { AiQuestionsComponent } from './ai-questions.component';
 
 /** Whole numbers only; empty is left to `required` (or allowed, for the optional field). */
 function wholeNumber(c: AbstractControl): ValidationErrors | null {
@@ -45,7 +46,7 @@ type LimitKey = (typeof LIMIT_FIELDS)[number]['key'];
   standalone: true,
   imports: [
     ReactiveFormsModule, RouterLink, StatusPillComponent, SkeletonRowsComponent,
-    AiOverridesComponent, AiUsageComponent, AiConnectionCheckComponent,
+    AiOverridesComponent, AiUsageComponent, AiQuestionsComponent, AiConnectionCheckComponent,
   ],
   templateUrl: './ai-assistant.component.html',
   styleUrl: './ai-assistant.component.css',

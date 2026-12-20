@@ -20,6 +20,8 @@ import {
   IssueReportRow,
   IssueReportSummary,
   IssueReportUpdate,
+  ZakiConversation,
+  ZakiQuestionTeacher,
 } from '../models/ai-assistant.model';
 import { CALLER_HANDLES_ERRORS, SKIP_GLOBAL_LOADING } from '../interceptors/loading-context';
 
@@ -42,6 +44,36 @@ export class AiAssistantAdminService {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiBaseUrl;
   private readonly root = `${this.base}/admin/ai-assistant`;
+
+  // ── Questions per teacher (2026-12-20) ─────────────────────────────────────
+
+  /** GET api/admin/ai-assistant/questions/teachers — teachers who asked, most questions first (Cairo days). */
+  getQuestionTeachers(q: { from: string; to: string }, o: AiCallOptions): Observable<ZakiQuestionTeacher[]> {
+    const params = new HttpParams().set('from', q.from).set('to', q.to);
+    return this.http
+      .get<ApiResult<ZakiQuestionTeacher[]>>(`${this.root}/questions/teachers`, {
+        params,
+        headers: this.headers(o),
+        context: this.context(o),
+      })
+      .pipe(map((r) => r.data ?? []));
+  }
+
+  /** GET api/admin/ai-assistant/questions/teachers/{id} — full conversations, newest first. Each read is logged. */
+  getTeacherConversations(
+    teacherId: number,
+    q: { from: string; to: string; page: number; pageSize: number },
+    o: AiCallOptions,
+  ): Observable<PaginatedResponse<ZakiConversation[]>> {
+    const params = new HttpParams().set('from', q.from).set('to', q.to).set('page', q.page).set('pageSize', q.pageSize);
+    return this.http
+      .get<ApiResult<PaginatedResponse<ZakiConversation[]>>>(`${this.root}/questions/teachers/${teacherId}`, {
+        params,
+        headers: this.headers(o),
+        context: this.context(o),
+      })
+      .pipe(map((r) => r.data));
+  }
 
   // ── Bug reports ─────────────────────────────────────────────────────────────
 

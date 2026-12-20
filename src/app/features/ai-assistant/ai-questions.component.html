@@ -1,0 +1,113 @@
+<section class="card" aria-labelledby="aiQuestionsTitle">
+  <div class="card-body">
+    <h3 id="aiQuestionsTitle" class="sec-title">{{ t('qTitle') }}</h3>
+    <p class="sec-note">{{ t('qLead') }}</p>
+
+    <div class="presets" role="group" [attr.aria-label]="t('qTitle')">
+      <button type="button" class="btn btn-sm" [class.btn-primary]="preset() === 'last7'" [class.btn-outline-secondary]="preset() !== 'last7'"
+              [attr.aria-pressed]="preset() === 'last7'" (click)="setPreset('last7')">{{ t('qLast7') }}</button>
+      <button type="button" class="btn btn-sm" [class.btn-primary]="preset() === 'last30'" [class.btn-outline-secondary]="preset() !== 'last30'"
+              [attr.aria-pressed]="preset() === 'last30'" (click)="setPreset('last30')">{{ t('qLast30') }}</button>
+      <button type="button" class="btn btn-sm" [class.btn-primary]="preset() === 'thisMonth'" [class.btn-outline-secondary]="preset() !== 'thisMonth'"
+              [attr.aria-pressed]="preset() === 'thisMonth'" (click)="setPreset('thisMonth')">{{ t('qThisMonth') }}</button>
+      <span class="muted range-text">{{ rangeText() }}</span>
+    </div>
+
+    @if (openTeacher(); as ot) {
+      <div class="conv-head">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="back()">{{ t('qBack') }}</button>
+        <strong dir="auto">{{ ot.name }}</strong>
+        <span class="muted tid">{{ ltr('#' + ot.teacherId) }}</span>
+      </div>
+
+      @if (convError()) {
+        <div class="load-failed" role="alert">
+          <p class="mb-2">{{ convError() }}</p>
+          <button type="button" class="btn btn-outline-primary btn-sm" (click)="loadConversations(page())">{{ t('tryAgain') }}</button>
+        </div>
+      }
+      @if (convLoading() && !conversations()) {
+        <app-skeleton-rows [rows]="4" />
+      }
+      @if (conversations(); as c) {
+        <div [class.refreshing]="convLoading()" [attr.aria-busy]="convLoading()">
+          @if (c.data.length === 0) {
+            <p class="empty-line">{{ t('qConvNone') }}</p>
+          }
+          @for (conv of c.data; track conv.id) {
+            <article class="conv">
+              <p class="conv-meta">
+                {{ t('qAskedBy', { who: conv.askedByName, role: role(conv.askedByRole), when: when(conv.startedAt) }) }}
+              </p>
+              @for (m of conv.messages; track m.id) {
+                @if (m.kind === 'question') {
+                  <div class="msg q">
+                    <span class="msg-label">{{ m.isReport ? t('qReport') : t('qQuestion') }} · {{ when(m.at) }}</span>
+                    <p dir="auto">{{ m.text }}</p>
+                  </div>
+                } @else {
+                  <div class="msg a">
+                    <button type="button" class="btn btn-link btn-sm p-0" [attr.aria-expanded]="shownAnswers().has(m.id)" (click)="toggleAnswer(m.id)">
+                      {{ shownAnswers().has(m.id) ? t('qHideAnswer') : t('qShowAnswer') }}
+                    </button>
+                    @if (shownAnswers().has(m.id)) {
+                      <span class="msg-label">{{ t('qAnswer') }}</span>
+                      <p dir="auto">{{ m.text }}</p>
+                    }
+                  </div>
+                }
+              }
+            </article>
+          }
+          @if (c.totalPages > 1) {
+            <div class="pager">
+              <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="page() <= 1 || convLoading()" (click)="goPage(-1)">{{ t('qPrev') }}</button>
+              <span class="muted">{{ t('qPage', { page: c.page, pages: c.totalPages, total: formatCount(c.totalCount) }) }}</span>
+              <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="page() >= c.totalPages || convLoading()" (click)="goPage(1)">{{ t('qNext') }}</button>
+            </div>
+          }
+        </div>
+      }
+    } @else {
+      @if (error()) {
+        <div class="load-failed" role="alert">
+          <p class="mb-2">{{ error() }}</p>
+          <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="loading()" (click)="loadTeachers()">{{ t('tryAgain') }}</button>
+        </div>
+      }
+      @if (loading() && !teachers()) {
+        <app-skeleton-rows [rows]="5" />
+      }
+      @if (teachers(); as rows) {
+        @if (rows.length === 0 && !error()) {
+          <p class="empty-line">{{ t('qNone') }}</p>
+        } @else if (rows.length > 0) {
+          <div class="table-responsive" [class.refreshing]="loading()" [attr.aria-busy]="loading()">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">{{ t('qTeacherCol') }}</th>
+                  <th scope="col" class="num">{{ t('qQuestionsCol') }}</th>
+                  <th scope="col" class="num">{{ t('qPeopleCol') }}</th>
+                  <th scope="col">{{ t('qLastCol') }}</th>
+                  <th scope="col"><span class="visually-hidden">{{ t('qOpen') }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of rows; track r.teacherId) {
+                  <tr>
+                    <td><span dir="auto">{{ r.name }}</span> <span class="muted tid">{{ ltr('#' + r.teacherId) }}</span></td>
+                    <td class="num">{{ formatCount(r.questions) }}</td>
+                    <td class="num">{{ formatCount(r.people) }}</td>
+                    <td>{{ ago(r.lastAskedAt) }}</td>
+                    <td class="text-end"><button type="button" class="btn btn-sm btn-outline-primary" (click)="open(r)">{{ t('qOpen') }}</button></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    }
+  </div>
+</section>
