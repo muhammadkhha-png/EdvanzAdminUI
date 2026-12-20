@@ -1,0 +1,102 @@
+<section class="card" aria-labelledby="aiAllQuestionsTitle">
+  <div class="card-body">
+    <h3 id="aiAllQuestionsTitle" class="sec-title">{{ t('aqTitle') }}</h3>
+    <p class="sec-note">{{ t('aqLead') }}</p>
+
+    <div class="presets" role="group" [attr.aria-label]="t('aqTitle')">
+      <button type="button" class="btn btn-sm" [class.btn-primary]="preset() === 'today'" [class.btn-outline-secondary]="preset() !== 'today'"
+              [attr.aria-pressed]="preset() === 'today'" (click)="setPreset('today')">{{ t('aqToday') }}</button>
+      <button type="button" class="btn btn-sm" [class.btn-primary]="preset() === 'last7'" [class.btn-outline-secondary]="preset() !== 'last7'"
+              [attr.aria-pressed]="preset() === 'last7'" (click)="setPreset('last7')">{{ t('qLast7') }}</button>
+      <button type="button" class="btn btn-sm" [class.btn-primary]="preset() === 'last30'" [class.btn-outline-secondary]="preset() !== 'last30'"
+              [attr.aria-pressed]="preset() === 'last30'" (click)="setPreset('last30')">{{ t('qLast30') }}</button>
+      <span class="muted range-text">{{ rangeText() }}</span>
+    </div>
+
+    <div class="presets" role="group" [attr.aria-label]="t('aqRoleLabel')">
+      <span class="muted">{{ t('aqRoleLabel') }}:</span>
+      @for (r of roles; track r) {
+        <button type="button" class="btn btn-sm" [class.btn-primary]="role() === r" [class.btn-outline-secondary]="role() !== r"
+                [attr.aria-pressed]="role() === r" (click)="setRole(r)">{{ r === 'all' ? t('aqRoleAll') : t('aqRole_' + r) }}</button>
+      }
+    </div>
+
+    <form class="presets" (submit)="runSearch($event)">
+      <input type="search" class="form-control form-control-sm aq-search" dir="auto" maxlength="200"
+             [attr.aria-label]="t('aqSearch')" [placeholder]="t('aqSearch')" [value]="search()" (input)="onSearchInput($event)" />
+      <button type="submit" class="btn btn-sm btn-outline-primary" [disabled]="loading()">{{ t('aqSearchBtn') }}</button>
+      @if (search()) {
+        <button type="button" class="btn btn-sm btn-link" (click)="clearSearch()">{{ t('aqClear') }}</button>
+      }
+      @if (teacher(); as tc) {
+        <span class="aq-chip">
+          <span dir="auto">{{ t('aqOnlyTeacher', { teacher: tc.name }) }}</span>
+          <button type="button" class="btn btn-sm btn-link p-0" (click)="allTeachers()">{{ t('aqShowAll') }}</button>
+        </span>
+      }
+    </form>
+
+    @if (error()) {
+      <div class="load-failed" role="alert">
+        <p class="mb-2">{{ error() }}</p>
+        <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="loading()" (click)="load(page())">{{ t('tryAgain') }}</button>
+      </div>
+    }
+    @if (loading() && !result()) {
+      <app-skeleton-rows [rows]="6" />
+    }
+    @if (result(); as r) {
+      @if (r.data.length === 0 && !error()) {
+        <p class="empty-line">{{ t('aqNone') }}</p>
+      } @else if (r.data.length > 0) {
+        <div class="table-responsive" [class.refreshing]="loading()" [attr.aria-busy]="loading()">
+          <table class="table table-sm align-middle mb-0 aq-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('aqWhen') }}</th>
+                <th scope="col">{{ t('aqQuestion') }}</th>
+                <th scope="col">{{ t('aqTeacher') }}</th>
+                <th scope="col">{{ t('aqAskedBy') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (q of r.data; track q.id) {
+                <tr>
+                  <td class="aq-when">{{ when(q.askedAt) }}</td>
+                  <td class="aq-q">
+                    @if (q.isReport) { <span class="aq-tag">{{ t('aqReportTag') }}</span> }
+                    <p dir="auto" class="mb-1">{{ q.question }}</p>
+                    <button type="button" class="btn btn-link btn-sm p-0" [attr.aria-expanded]="shownAnswers().has(q.id)" (click)="toggleAnswer(q.id)">
+                      {{ shownAnswers().has(q.id) ? t('qHideAnswer') : t('qShowAnswer') }}
+                    </button>
+                    @if (shownAnswers().has(q.id)) {
+                      <div class="msg a mt-1">
+                        <span class="msg-label">{{ t('qAnswer') }}</span>
+                        <p dir="auto">{{ q.answer ?? t('aqNoAnswer') }}</p>
+                      </div>
+                    }
+                  </td>
+                  <td>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-start" [title]="t('aqFilterTeacher')" (click)="onlyTeacher(q)">
+                      <span dir="auto">{{ q.teacherName }}</span>
+                    </button>
+                    <span class="muted tid">{{ ltr('#' + q.teacherId) }}</span>
+                  </td>
+                  <td>
+                    <span class="aq-role" [class.aq-role-teacher]="q.askedByRole === 'teacher'">{{ roleName(q.askedByRole) }}</span>
+                    @if (q.askedByRole !== 'teacher') { <div class="muted" dir="auto">{{ q.askedByName }}</div> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="page() <= 1 || loading()" (click)="goPage(-1)">{{ t('qPrev') }}</button>
+          <span class="muted">{{ t('aqPage', { page: r.page, pages: r.totalPages, total: formatCount(r.totalCount) }) }}</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="page() >= r.totalPages || loading()" (click)="goPage(1)">{{ t('qNext') }}</button>
+        </div>
+      }
+    }
+  </div>
+</section>

@@ -21,3 +21,16 @@
 .msg-label { display: block; font-size: max(12px, var(--t-xs)); color: var(--ink-3); }
 .pager { display: flex; align-items: center; justify-content: center; gap: var(--s-3); margin-top: var(--s-3); }
 .tid { display: inline-block; margin-inline-start: var(--s-2); }
+/* «كل الأسئلة» (2026-12-21) — shares this sheet. */
+.aq-search { max-width: 320px; min-height: 34px; }
+.aq-chip { display: inline-flex; align-items: center; gap: var(--s-2); padding: 2px var(--s-2);
+  border: 1px solid var(--rule-strong); border-radius: var(--r-md); font-size: var(--t-sm); }
+.aq-table td { vertical-align: top; }
+.aq-when { white-space: nowrap; font-size: var(--t-sm); color: var(--ink-2); }
+.aq-q { min-width: 260px; max-width: 60ch; }
+.aq-q p { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+.aq-tag { display: inline-block; margin-bottom: 2px; padding: 0 6px; font-size: max(12px, var(--t-xs));
+  border-radius: var(--r-sm, 4px); border: 1px solid var(--rule-strong); color: var(--ink-2); }
+.aq-role { display: inline-block; padding: 0 8px; font-size: max(12px, var(--t-xs)); font-weight: 600;
+  border-radius: 999px; border: 1px solid var(--rule-strong); color: var(--ink-2); }
+.aq-role-teacher { border-color: var(--accent); color: var(--accent); }

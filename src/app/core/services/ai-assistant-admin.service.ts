@@ -21,6 +21,7 @@ import {
   IssueReportSummary,
   IssueReportUpdate,
   ZakiConversation,
+  ZakiQuestion,
   ZakiQuestionTeacher,
 } from '../models/ai-assistant.model';
 import { CALLER_HANDLES_ERRORS, SKIP_GLOBAL_LOADING } from '../interceptors/loading-context';
@@ -60,6 +61,24 @@ export class AiAssistantAdminService {
   }
 
   /** GET api/admin/ai-assistant/questions/teachers/{id} — full conversations, newest first. Each read is logged. */
+  /** Every question asked to Zaki in a range, newest first (2026-12-21). Each read is logged by the server. */
+  getAllQuestions(
+    q: { from: string; to: string; page: number; pageSize: number; role?: string; teacherId?: number; search?: string },
+    o: AiCallOptions,
+  ): Observable<PaginatedResponse<ZakiQuestion[]>> {
+    let params = new HttpParams().set('from', q.from).set('to', q.to).set('page', q.page).set('pageSize', q.pageSize);
+    if (q.role && q.role !== 'all') params = params.set('role', q.role);
+    if (q.teacherId) params = params.set('teacherId', q.teacherId);
+    if (q.search) params = params.set('search', q.search);
+    return this.http
+      .get<ApiResult<PaginatedResponse<ZakiQuestion[]>>>(`${this.root}/questions`, {
+        params,
+        headers: this.headers(o),
+        context: this.context(o),
+      })
+      .pipe(map((r) => r.data));
+  }
+
   getTeacherConversations(
     teacherId: number,
     q: { from: string; to: string; page: number; pageSize: number },

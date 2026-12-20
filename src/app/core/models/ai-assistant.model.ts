@@ -283,6 +283,23 @@ export interface ZakiMessage {
   at: string;
 }
 
+/** One question asked to Zaki — the «كل الأسئلة» list (2026-12-21). */
+export interface ZakiQuestion {
+  id: number;
+  conversationId: number;
+  question: string;
+  /** Zaki's answer, or null when none was saved. */
+  answer: string | null;
+  isReport: boolean;
+  askedAt: string;
+  teacherId: number;
+  teacherName: string;
+  askedByUserId: number;
+  askedByName: string;
+  /** teacher · assistant · centre · centreAssistant · other */
+  askedByRole: string;
+}
+
 export interface ZakiConversation {
   id: number;
   title: string;
