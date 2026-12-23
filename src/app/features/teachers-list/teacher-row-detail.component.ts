@@ -7,7 +7,7 @@ import { TeacherService } from '../../core/services/teacher.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogService } from '../../shared/components/confirm-dialog/confirm-dialog.service';
 import { DayStripComponent } from '../../shared/components/day-strip/day-strip.component';
-import { FEATURE_LABELS } from '../../shared/utils/feature-labels';
+import { featureLabel } from '../../shared/utils/feature-labels';
 import { formatDate, timeAgo } from '../../shared/utils/time-format';
 
 /**
@@ -567,18 +567,18 @@ export class TeacherRowDetailComponent {
   /** Which modules they are actually in, named — the half "4 of 10" leaves out. */
   protected readonly usingNow = computed(() => {
     const list = this.row().modules ?? [];
-    return list.length ? list.map((f) => FEATURE_LABELS[f] ?? f).join(', ') : null;
+    return list.length ? list.map((f) => featureLabel(f)).join(', ') : null;
   });
 
   /** Ever touched, so "gave up on it" is visible beside "never started". */
   protected readonly everUsed = computed(() => {
     const list = this.row().modulesAllTime ?? [];
-    return list.length ? list.map((f) => FEATURE_LABELS[f] ?? f).join(', ') : null;
+    return list.length ? list.map((f) => featureLabel(f)).join(', ') : null;
   });
 
   protected readonly neverOpened = computed(() => {
     const list = this.row().featuresNeverUsed ?? [];
-    return list.length ? list.map((f) => FEATURE_LABELS[f] ?? f).join(', ') : null;
+    return list.length ? list.map((f) => featureLabel(f)).join(', ') : null;
   });
 
   protected day(iso?: string | null): string {

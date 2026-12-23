@@ -10,7 +10,7 @@ import {
 } from '../../core/services/admin-insights.service';
 import { ToastService } from '../../core/services/toast.service';
 import { TeacherRowDetailComponent } from './teacher-row-detail.component';
-import { FEATURE_LABELS, LOCATION_LABELS } from '../../shared/utils/feature-labels';
+import { FEATURE_LABELS, featureLabel, LOCATION_LABELS } from '../../shared/utils/feature-labels';
 import { GovernorateSelectComponent } from '../../shared/components/governorate-select/governorate-select.component';
 import { formatDate, timeAgo } from '../../shared/utils/time-format';
 
@@ -945,7 +945,7 @@ export class TeachersListComponent {
   }
 
   protected featureLabel(key: string): string {
-    return FEATURE_LABELS[key] ?? key;
+    return featureLabel(key);
   }
   protected day(iso?: string | null): string {
     return formatDate(iso);

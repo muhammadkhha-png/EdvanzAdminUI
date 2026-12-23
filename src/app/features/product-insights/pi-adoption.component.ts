@@ -7,6 +7,7 @@ import {
 } from '../../core/services/product-insights.service';
 import { ADOPTION_FEATURE_LABELS, delta, int, PLAN_LABELS, pct, roleLabel, weekLabel } from './pi-format';
 import { LOADING, trackLoad } from './pi-load';
+import { plainWords } from '../../shared/utils/feature-labels';
 
 /**
  * ADOPTION — for each plan, what share of its ACTIVE teachers who are ENTITLED to a
@@ -238,7 +239,7 @@ export class PiAdoptionComponent {
     return PLAN_LABELS[p] ?? p;
   }
   protected featureName(k: string): string {
-    return ADOPTION_FEATURE_LABELS[k] ?? k;
+    return ADOPTION_FEATURE_LABELS[k] ?? plainWords(k);
   }
   protected roleText(r: string): string {
     return roleLabel(r);

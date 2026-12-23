@@ -11,7 +11,7 @@ import { TeacherService } from '../../../core/services/teacher.service';
 import { TeacherProfile } from '../../../core/models/teacher.model';
 import { ToastService } from '../../../core/services/toast.service';
 import { DayStripComponent } from '../../../shared/components/day-strip/day-strip.component';
-import { FEATURE_LABELS } from '../../../shared/utils/feature-labels';
+import { featureLabel } from '../../../shared/utils/feature-labels';
 import { formatDate, timeAgo } from '../../../shared/utils/time-format';
 
 /**
@@ -596,12 +596,12 @@ export class TeacherOverviewComponent {
 
   protected readonly neverOpened = computed(() => {
     const list = this.detail()?.summary.featuresNeverUsed ?? [];
-    return list.length ? list.map((f) => FEATURE_LABELS[f] ?? f).join(', ') : null;
+    return list.length ? list.map((f) => featureLabel(f)).join(', ') : null;
   });
 
   protected readonly lapsed = computed(() => {
     const list = this.detail()?.summary.featuresLapsed ?? [];
-    return list.length ? list.map((f) => FEATURE_LABELS[f] ?? f).join(', ') : null;
+    return list.length ? list.map((f) => featureLabel(f)).join(', ') : null;
   });
 
   /**
@@ -622,7 +622,7 @@ export class TeacherOverviewComponent {
   }
 
   protected featureLabel(key: string): string {
-    return FEATURE_LABELS[key] ?? key;
+    return featureLabel(key);
   }
 
   protected day(iso?: string | null): string {

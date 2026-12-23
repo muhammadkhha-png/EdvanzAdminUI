@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { RouterLink } from '@angular/router';
 import { ConsoleSegmentTeacher } from '../../../core/services/admin-console.service';
 import { timeAgo } from '../../utils/time-format';
-import { FEATURE_LABELS } from '../../utils/feature-labels';
+import { featureLabel } from '../../utils/feature-labels';
 
 /**
  * ONE teacher, everywhere: on an expanded card, in a drill-down list, in a search
@@ -355,7 +355,7 @@ export class TeacherMiniRowComponent {
   protected readonly usingNow = computed(() => {
     const list = this.t().modules ?? [];
     if (list.length === 0) return null;
-    return list.map((m) => FEATURE_LABELS[m] ?? m).join(', ');
+    return list.map((m) => featureLabel(m)).join(', ');
   });
 
   /**
@@ -374,7 +374,7 @@ export class TeacherMiniRowComponent {
     if (list.length === t.featuresEntitledCount) {
       return `Pays for ${list.length} features and has never opened any of them.`;
     }
-    return `Pays for but has never opened: ${list.map((f) => FEATURE_LABELS[f] ?? f).join(', ')}`;
+    return `Pays for but has never opened: ${list.map((f) => featureLabel(f)).join(', ')}`;
   });
 
   /**

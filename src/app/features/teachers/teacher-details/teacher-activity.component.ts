@@ -6,7 +6,7 @@ import {
   UsageDayPoint,
 } from '../../../core/services/admin-insights.service';
 import { AdminConsoleService, ConsoleLogins } from '../../../core/services/admin-console.service';
-import { FEATURE_LABELS } from '../../../shared/utils/feature-labels';
+import { featureLabel } from '../../../shared/utils/feature-labels';
 import { formatDate, formatDateTime } from '../../../shared/utils/time-format';
 
 /**
@@ -304,7 +304,7 @@ export class TeacherActivityComponent {
 
 /** "Marked attendance and collected payments" rather than "mask 6, 12 writes". */
 function describe(p: UsageDayPoint): string {
-  const names = (p.modules ?? []).map((m) => FEATURE_LABELS[m] ?? m);
+  const names = (p.modules ?? []).map((m) => featureLabel(m));
   if (names.length === 0) return `${p.totalWrites} things done`;
 
   const list =

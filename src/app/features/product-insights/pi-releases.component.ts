@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ProductInsightsService, ReleaseRow } from '../../core/services/product-insights.service';
+import { plainWords } from '../../shared/utils/feature-labels';
 import { dayLabel, FUNNEL_LABELS, int, ms, pct } from './pi-format';
 import { LOADING, trackLoad } from './pi-load';
 
@@ -189,7 +190,7 @@ export class PiReleasesComponent {
     for (const id of ids) {
       const b = r.before.funnels.find((f) => f.funnel === id)?.completionRate ?? null;
       const a = r.after.funnels.find((f) => f.funnel === id)?.completionRate ?? null;
-      rows.push(rateRow(`Finished: ${FUNNEL_LABELS[id] ?? id}`, b, a));
+      rows.push(rateRow(`Finished: ${FUNNEL_LABELS[id] ?? plainWords(id)}`, b, a));
     }
     return rows;
   }

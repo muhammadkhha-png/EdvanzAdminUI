@@ -1,4 +1,5 @@
 import { FilterChipOption } from '../../shared/ui/filter-chips.component';
+import { AdoptionFeatureKey, FunnelKey } from '../../shared/utils/api-feature-keys';
 import { PillTone } from '../../shared/ui/status-pill.component';
 import {
   DurationBucket,
@@ -125,7 +126,7 @@ export const ADOPTION_FEATURE_LABELS: Record<string, string> = {
   booksFees: 'Books & fees',
   parents: 'Parents following',
   studentApp: 'Student app',
-};
+} satisfies Record<AdoptionFeatureKey, string>;
 
 /** Task names for the releases table, which sends funnel ids only. */
 export const FUNNEL_LABELS: Record<string, string> = {
@@ -146,7 +147,7 @@ export const FUNNEL_LABELS: Record<string, string> = {
   onboardingParent: 'Parent first steps',
   onboardingCenter: 'Centre first steps',
   practiceClass: 'Practice class',
-};
+} satisfies Record<FunnelKey, string>;
 
 // ── numbers ─────────────────────────────────────────────────────────────────
 

@@ -1,3 +1,5 @@
+import { AdvisorFeatureKey, UsageFeatureKey, UsageModuleKey } from './api-feature-keys';
+
 /**
  * How each feature is named on screen.
  *
@@ -25,7 +27,7 @@ export const FEATURE_LABELS: Record<string, string> = {
   Promotions: 'Ads',
   // SuperAdmin-editable WhatsApp texts to parents (added 2026-12-03; admin route /whatsapp-templates). Not a plan module.
   WhatsAppTemplates: 'WhatsApp texts',
-};
+} satisfies Record<UsageModuleKey, string> & Record<string, string>;
 
 /** How often the account is worked. */
 export const CADENCE_LABELS: Record<string, string> = {
@@ -89,7 +91,67 @@ export const ADVISOR_FEATURE_LABELS: Record<string, string> = {
   videoExpiry: 'Video end date',
   exclusions: 'Exclude students',
   studentCards: 'Student cards',
-};
+  // Suggestions from real use (2026-12-23).
+  qrScan: 'Attendance with the camera',
+  cancelClass: 'Cancel a class',
+  attendanceMessages: 'Messages while taking attendance',
+  whatsAppParents: 'WhatsApp to parents',
+  classReport: 'Class report',
+  zaki: `Ask ${ASSISTANT_NAME.en}`,
+  paidVideos: 'Paid video packages',
+  videoCodes: 'Codes for paid videos',
+  homeworkGrid: 'Homework follow-up',
+  didNotSit: '"Did not sit the exam"',
+  paymentReminder: 'Remind who has not paid',
+  centreNoAttendance: 'Centre: teachers with no attendance',
+  centreNoAssistants: 'Centre: first assistant account',
+} satisfies Record<AdvisorFeatureKey, string>;
+
+/** The finer feature list of the usage feed (UsageFeatureCatalogue). */
+export const USAGE_FEATURE_LABELS: Record<string, string> = {
+  attendance_marking: 'Attendance',
+  qr_scan: 'Attendance with the camera',
+  student_departure: 'Student left the lessons',
+  departure_suggestion: 'Students who may have left',
+  class_cancellation: 'Cancel a class',
+  extra_class: 'Extra class',
+  sessions_schedules: 'Classes',
+  student_roster: 'Students',
+  monthly_fees: 'Monthly fees',
+  assistant_wallet_withdrawal: 'Assistant wallet',
+  books_and_fees: 'Books & fees',
+  books_and_fees_collection: 'Books & fees collection',
+  offline_exams: 'Paper exams',
+  homework_assignments: 'Homework',
+  grade_entry: 'Grade entry',
+  homework_tracking: 'Homework & recitation in the register',
+  online_exams: 'Online exams',
+  videos: 'Videos',
+  messages_to_students: 'Messages to students',
+  messages_to_parents: 'Messages to parents',
+  attendance_quick_messages: 'Messages while taking attendance',
+  parent_portal: 'Parent portal',
+  parent_app_accounts: 'Parents in the app',
+  student_app_accounts: 'Students on the app',
+  whatsapp_parents: 'WhatsApp to parents',
+  teacher_statistics: 'Statistics',
+  class_report: 'Class report',
+  exports: 'Exports (PDF, Excel)',
+} satisfies Record<UsageFeatureKey, string>;
+
+/**
+ * Any feature key as words. A key newer than this console is shown as plain words ("videosInOrder" → "Videos in order"),
+ * never as the raw key; `npm run check:labels` is what finds it.
+ */
+export function featureLabel(key: string): string {
+  return FEATURE_LABELS[key] ?? ADVISOR_FEATURE_LABELS[key] ?? USAGE_FEATURE_LABELS[key] ?? plainWords(key);
+}
+
+/** "videosInOrder", "videos_in_order" → "Videos in order". */
+export function plainWords(key: string): string {
+  const words = key.replace(/_/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : '—';
+}
 
 /** Screen usage: who was on the phone. */
 export const USAGE_ROLE_LABELS: Record<string, string> = {

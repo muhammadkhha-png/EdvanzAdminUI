@@ -7,7 +7,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "check:labels": "node scripts/check-feature-labels.mjs"
   },
   "private": true,
   "dependencies": {

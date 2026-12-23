@@ -23,3 +23,9 @@ List screen checklist:
 4. An error in a panel shows the server's sentence and a "Try again" button.
 5. No backtick inside an Angular template comment (it breaks the build).
 6. Verify at desktop AND phone width, by keyboard (Tab / Enter / Esc), after a hard reload of a deploy.
+
+## Feature names (2026-12-23)
+
+A raw key from the API is never shown. Keys live in `shared/utils/api-feature-keys.ts`, words in `shared/utils/feature-labels.ts`
+(`featureLabel(key)`) and `product-insights/pi-format.ts`. A listed key without a label does not compile. After the API adds a
+feature, run `npm run check:labels -- --api <API folder>`: it names every key this console does not know yet.

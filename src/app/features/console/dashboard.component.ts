@@ -10,7 +10,7 @@ import {
 } from '../../core/services/admin-console.service';
 import { TeacherMiniRowComponent } from '../../shared/components/teacher-mini-row/teacher-mini-row.component';
 import { ConsoleTrendChartComponent } from './console-trend-chart.component';
-import { FEATURE_LABELS } from '../../shared/utils/feature-labels';
+import { featureLabel } from '../../shared/utils/feature-labels';
 import { formatDate } from '../../shared/utils/time-format';
 
 /** How many people load at a time inside an opened card. */
@@ -1374,5 +1374,5 @@ function stat(source: ConsoleStat, label: string, caption: string, tone: string)
 }
 
 function featureLabelOf(key: string): string {
-  return FEATURE_LABELS[key] ?? key;
+  return featureLabel(key);
 }
