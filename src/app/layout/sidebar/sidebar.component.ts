@@ -295,6 +295,7 @@ export class SidebarComponent {
       title: 'System',
       items: [
         { label: 'Usage insights', icon: '◔', route: '/product-insights', roles: ['SuperAdmin'] },
+        { label: 'Turn on settings', icon: '⏻', route: '/settings-turn-on', roles: ['SuperAdmin'] },
         { label: 'Staff accounts', icon: '🔑', route: '/staff-accounts', roles: ['SuperAdmin'] },
         { label: 'Sales', icon: '◆', route: '/sales', roles: ['SuperAdmin'] },
         { label: 'Ads', icon: '📣', route: '/promotions', roles: ['SuperAdmin'] },

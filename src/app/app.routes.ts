@@ -224,6 +224,14 @@ export const APP_ROUTES: Routes = [
           import('./features/ai-assistant/ai-assistant.component').then((m) => m.AiAssistantComponent),
       },
       {
+        // Homework, recitation and attendance messages, turned on for teachers who never used them (2026-12-23).
+        path: 'settings-turn-on',
+        canActivate: [permissionGuard],
+        data: { breadcrumb: 'Turn on settings', roles: ['SuperAdmin'] },
+        loadComponent: () =>
+          import('./features/settings-turn-on/settings-turn-on.component').then((m) => m.SettingsTurnOnComponent),
+      },
+      {
         // Usage insights («رؤى الاستخدام», 2026-12-16): how each role uses the app,
         // ranked into things to fix / make easier / add / promote, with the tables
         // behind them. Counts only; SuperAdmin only.

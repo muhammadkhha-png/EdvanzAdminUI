@@ -1,0 +1,216 @@
+<div class="page-header">
+  <div>
+    <h2 class="h4 mb-1">Turn on settings</h2>
+    <p class="text-muted mb-0">Turn on homework, recitation or attendance messages for teachers who never used them. You always see who would change first. Teachers get no notice, and every run can be taken back.</p>
+  </div>
+</div>
+
+<ng-template #failed let-flow let-back="back">
+  @if (flow.failure(); as f) {
+    <div class="fail" role="alert">
+      @switch (f.kind) {
+        @case ('off') {
+          <h3>This tool is switched off on the server. Nothing was changed.</h3>
+          <p>To use it, turn on <code>SettingsTurnOn__Enabled</code> in the server settings and restart the server. Taking back a run works while it is off.</p>
+        }
+        @case ('notFound') {
+          <h3>No run has this number. Nothing was changed.</h3>
+          <p>Copy the whole number from the result of the run and try again.</p>
+        }
+        @case ('unknown') {
+          @if (flow.failedRun()) {
+            <h3>The server did not answer, so we don't know if the change was saved.</h3>
+            @if (back) {
+              <p>Preview the same run again. Settings that were taken back are listed as "Already taken back before".</p>
+            } @else {
+              <p>Preview the same choices again. If the accounts are now listed as "Already on", it was saved. Its number is in the server log, under "Settings turn-on".</p>
+            }
+          } @else {
+            <h3>We couldn't reach the server. Nothing was changed.</h3>
+            <p>Check your connection, then preview again.</p>
+          }
+        }
+        @default {
+          <h3>{{ flow.failedRun() ? 'The change was refused. Nothing was changed.' : 'The preview did not work. Nothing was changed.' }}</h3>
+          <p>{{ f.message || 'The server had a problem. Try again in a moment.' }}</p>
+        }
+      }
+    </div>
+  }
+</ng-template>
+
+<section class="card" aria-labelledby="turnOnTitle">
+  <div class="card-body">
+    <h3 id="turnOnTitle" class="block-title">1. Choose what to turn on, and for whom</h3>
+
+    <fieldset [disabled]="!!on.busy()">
+      <legend>Settings</legend>
+      @for (k of keys; track k) {
+        <label class="pick">
+          <input type="checkbox" class="form-check-input" [checked]="settings().includes(k)" (change)="toggleSetting(k)" />
+          <span><strong>{{ info[k].label }}</strong> <span lang="ar" dir="rtl" class="ar">{{ info[k].ar }}</span><small>{{ info[k].effect }}</small></span>
+        </label>
+      }
+    </fieldset>
+
+    <fieldset [disabled]="!!on.busy()">
+      <legend>Accounts</legend>
+      <label class="pick">
+        <input type="radio" class="form-check-input" name="who" [checked]="who() === 'chosen'" (change)="pickWho('chosen')" />
+        <span><strong>Only the accounts I choose</strong></span>
+      </label>
+      @if (who() === 'chosen') {
+        <app-turn-on-accounts class="accounts" [picked]="picked()" [disabled]="!!on.busy()" (pickedChange)="setPicked($event)" />
+      }
+      <label class="pick">
+        <input type="radio" class="form-check-input" name="who" [checked]="who() === 'all'" (change)="pickWho('all')" />
+        <span><strong>Every teacher with a running subscription</strong><small>Their own or their centre's, including trials.</small></span>
+      </label>
+    </fieldset>
+
+    <div class="go">
+      <button type="button" class="btn btn-primary" [disabled]="!!missing() || !!on.busy()" (click)="previewOn()">
+        @if (on.busy() === 'preview') { <span class="spinner-sm" aria-hidden="true"></span> Checking… } @else { Preview who would change }
+      </button>
+      <span class="hint" aria-live="polite">{{ missing() ?? 'The preview changes nothing.' }}</span>
+    </div>
+
+    <ng-container [ngTemplateOutlet]="failed" [ngTemplateOutletContext]="{ $implicit: on, back: false }" />
+
+    @if (on.busy() === 'preview') { <app-skeleton-rows [rows]="4" /> }
+
+    @if (on.done(); as r) {
+      <div class="step" aria-live="polite">
+        @if (r.teachersChanged === 0) {
+          <h3 class="block-title">Nothing was changed</h3>
+          <p class="hint">The accounts changed between the preview and the run. Preview again to see how they are now.</p>
+        } @else {
+          <h3 class="block-title ok">Done: {{ sentence(r.changed) }}</h3>
+          @if (fewer(on) > 0) {
+            <p class="hint">The preview named {{ n(fewer(on), 'more account') }}. It changed in the meantime, so it was left alone.</p>
+          }
+          @if (r.batchId; as id) {
+            <p class="run-no">Run number <code>{{ id }}</code>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="copy(id)">Copy</button></p>
+            <p class="hint">{{ runKept() ? 'This browser keeps the number for you, below. Copy it if someone else may need to take the run back.' : 'This browser could not keep the number. Copy it now: it is the only way to take this run back.' }}</p>
+          }
+        }
+        <app-turn-on-outcome [result]="r" way="on" />
+        <div class="go">
+          <button type="button" class="btn btn-outline-secondary" (click)="startOver()">Start a new one</button>
+          @if (r.batchId; as id) {
+            <button type="button" class="btn btn-outline-danger" (click)="takeBack(id)">Take it back…</button>
+          }
+        </div>
+      </div>
+    } @else {
+    @if (on.preview(); as p) {
+      <div class="step" aria-live="polite">
+        <h3 class="block-title">2. Preview: nothing has changed yet</h3>
+        <app-turn-on-outcome [result]="p" way="on" />
+        <div class="go">
+          @if (p.teachersChanged > 0) {
+            <button type="button" class="btn btn-primary" (click)="on.confirming.set(true)">Turn on for {{ n(p.teachersChanged, 'account') }}…</button>
+            <span class="hint">You will be asked once more.</span>
+          } @else {
+            <span class="hint">There is nothing to turn on for these accounts.</span>
+          }
+        </div>
+      </div>
+    }
+    }
+  </div>
+</section>
+
+<section class="card" aria-labelledby="backTitle" #backBlock>
+  <div class="card-body">
+    <h3 id="backTitle" class="block-title">Take a run back</h3>
+    @if (runs().length > 0) {
+      <p class="hint">Runs done from this browser, newest first.</p>
+      <ul class="runs">
+        @for (r of runs(); track r.batchId) {
+          <li>
+            <span class="run-text"><strong>{{ when(r.at) }}</strong> {{ sentence(r.changed) }}
+              @if (r.takenBackAt) { <small>Taken back {{ when(r.takenBackAt) }}</small> }
+            </span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="!!back.busy()" [attr.aria-label]="'Preview taking back the run of ' + when(r.at)"
+                    (click)="takeBack(r.batchId)">Preview taking it back</button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="hint">No run was done from this browser. For a run done elsewhere, paste its number.</p>
+    }
+
+    <label class="form-label" for="runNumber">Run number</label>
+    <input id="runNumber" type="text" class="form-control run-input" autocomplete="off" spellcheck="false" dir="ltr"
+           placeholder="00000000-0000-0000-0000-000000000000" [disabled]="!!back.busy()" [value]="runNumber()"
+           (input)="setRunNumber($any($event.target).value)" />
+    <label class="pick">
+      <input type="checkbox" class="form-check-input" [checked]="keepUsed()" [disabled]="!!back.busy()" (change)="setKeepUsed($any($event.target).checked)" />
+      <span><strong>Leave a setting on when the teacher has used it since</strong><small>Also when they saved their settings after the run. Without this, everything goes back to how it was.</small></span>
+    </label>
+    <div class="go">
+      <button type="button" class="btn btn-primary" [disabled]="!runNumberOk() || !!back.busy()" (click)="previewBack()">
+        @if (back.busy() === 'preview') { <span class="spinner-sm" aria-hidden="true"></span> Checking… } @else { Preview taking it back }
+      </button>
+      <span class="hint" aria-live="polite">{{ runNumber().trim() && !runNumberOk() ? 'This is not a whole run number. Copy it again from the result of the run.' : 'The preview changes nothing.' }}</span>
+    </div>
+
+    <ng-container [ngTemplateOutlet]="failed" [ngTemplateOutletContext]="{ $implicit: back, back: true }" />
+
+    @if (back.busy() === 'preview') { <app-skeleton-rows [rows]="3" /> }
+
+    @if (back.done(); as r) {
+      <div class="step" aria-live="polite">
+        <h3 class="block-title" [class.ok]="r.teachersChanged > 0">{{ r.teachersChanged > 0 ? 'Taken back: ' + sentence(r.changed) : 'Nothing was changed' }}</h3>
+        @if (fewer(back) > 0) {
+          <p class="hint">The preview named {{ n(fewer(back), 'more account') }}. It changed in the meantime, so it was left alone.</p>
+        }
+        <app-turn-on-outcome [result]="r" way="back" />
+      </div>
+    } @else {
+    @if (back.preview(); as p) {
+      <div class="step" aria-live="polite">
+        <h3 class="block-title">Preview: nothing has changed yet</h3>
+        <app-turn-on-outcome [result]="p" way="back" />
+        <div class="go">
+          @if (p.teachersChanged > 0) {
+            <button type="button" class="btn btn-danger" (click)="back.confirming.set(true)">Take back for {{ n(p.teachersChanged, 'account') }}…</button>
+            <span class="hint">You will be asked once more.</span>
+          } @else {
+            <span class="hint">There is nothing left to take back in this run.</span>
+          }
+        </div>
+      </div>
+    }
+    }
+  </div>
+</section>
+
+@if (on.confirming() && on.preview(); as p) {
+  <app-modal [heading]="'Turn on for ' + n(p.teachersChanged, 'account') + '?'" [dismissOnBackdrop]="false" (dismissed)="!on.busy() && on.confirming.set(false)">
+    <p>{{ sentence(p.changed) }}.</p>
+    <p>{{ n(p.teachersLooked - p.teachersChanged, 'checked account') }} will not change. The teachers get no notice; they find the setting on the next time they open the app.</p>
+    <p class="mb-0">You can take the whole run back later with its number.</p>
+    <ng-container modalActions>
+      <button type="button" class="btn btn-outline-secondary" [disabled]="!!on.busy()" (click)="on.confirming.set(false)">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="!!on.busy()" (click)="runOn()">
+        @if (on.busy() === 'run') { <span class="spinner-sm" aria-hidden="true"></span> Turning on… } @else { Yes, turn on for {{ n(p.teachersChanged, 'account') }} }
+      </button>
+    </ng-container>
+  </app-modal>
+}
+
+@if (back.confirming() && back.preview(); as p) {
+  <app-modal [heading]="'Take back for ' + n(p.teachersChanged, 'account') + '?'" [dismissOnBackdrop]="false" (dismissed)="!back.busy() && back.confirming.set(false)">
+    <p>{{ sentence(p.changed) }} will go back to how it was before the run.</p>
+    <p class="mb-0">{{ keepUsed() ? 'Settings used or saved since the run stay on.' : 'This includes settings the teachers have used since the run. Marks they recorded are not deleted.' }}</p>
+    <ng-container modalActions>
+      <button type="button" class="btn btn-outline-secondary" [disabled]="!!back.busy()" (click)="back.confirming.set(false)">Cancel</button>
+      <button type="button" class="btn btn-danger" [disabled]="!!back.busy()" (click)="runBack()">
+        @if (back.busy() === 'run') { <span class="spinner-sm" aria-hidden="true"></span> Taking back… } @else { Yes, take back for {{ n(p.teachersChanged, 'account') }} }
+      </button>
+    </ng-container>
+  </app-modal>
+}

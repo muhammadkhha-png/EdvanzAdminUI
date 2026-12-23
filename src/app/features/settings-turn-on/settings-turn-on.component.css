@@ -1,0 +1,32 @@
+:host { display: block; }
+.card { margin-bottom: var(--s-4); scroll-margin-top: var(--s-4); }
+.block-title { margin: 0 0 var(--s-3); font-size: var(--t-md); font-weight: 650; overflow-wrap: anywhere; }
+.block-title.ok { color: var(--live); }
+fieldset { margin: 0 0 var(--s-4); padding: 0; border: 0; min-width: 0; }
+legend { float: none; width: auto; margin: 0 0 var(--s-1); font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+.pick { display: flex; align-items: flex-start; gap: var(--s-3); min-height: 44px; padding: var(--s-2) 0; cursor: pointer; }
+.pick .form-check-input { flex: 0 0 auto; width: 20px; height: 20px; margin: 2px 0 0; }
+.pick strong { font-weight: 600; font-size: var(--t-base); }
+.pick .ar { margin-left: var(--s-1); color: var(--ink-3); font-size: var(--t-sm); }
+.pick small, .runs small { display: block; font-size: 12px; color: var(--ink-3); }
+.accounts { margin: 0 0 var(--s-2) 32px; }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-top: var(--s-3); }
+.go .btn { min-height: 44px; }
+.hint { margin: 0 0 var(--s-2); font-size: var(--t-sm); color: var(--ink-3); }
+.go .hint { margin: 0; }
+.step { margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--rule); }
+.fail { margin-top: var(--s-4); padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--gone-soft); }
+.fail h3 { margin: 0 0 var(--s-1); font-size: var(--t-base); font-weight: 650; color: var(--gone); }
+.fail p { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+code { font-family: var(--font-mono); font-size: .9em; color: var(--ink); overflow-wrap: anywhere; }
+.run-no { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-1); font-size: var(--t-sm); }
+.runs { list-style: none; margin: 0 0 var(--s-4); padding: 0; border-top: 1px solid var(--rule); }
+.runs li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); padding: var(--s-2) 0;
+  border-bottom: 1px solid var(--rule); font-size: var(--t-sm); }
+.runs .btn { min-height: 36px; }
+.run-text strong { font-weight: 600; margin-right: var(--s-2); }
+.run-input { max-width: 420px; font-family: var(--font-mono); font-size: var(--t-sm); }
+@media (max-width: 575.98px) {
+  .accounts { margin-left: 0; }
+  .go .btn { width: 100%; }
+}
