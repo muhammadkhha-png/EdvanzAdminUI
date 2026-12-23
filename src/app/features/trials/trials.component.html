@@ -68,7 +68,7 @@
                       <a class="act" target="_blank" rel="noopener" [href]="whatsApp(phone)" [attr.aria-label]="'WhatsApp ' + t.fullName">WhatsApp</a>
                     </div>
                   } @else {
-                    <div class="sub">No phone number</div>
+                    <div class="sub"><span lang="ar" dir="rtl">من غير رقم</span></div>
                   }
                   @if (t.possibleRepeat) {
                     <div class="repeat"><app-status-pill label="Possibly a repeat" tone="risk" /> <span class="sub" dir="auto">{{ repeatText(t) }}</span></div>

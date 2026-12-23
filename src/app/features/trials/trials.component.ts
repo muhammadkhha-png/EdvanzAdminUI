@@ -57,16 +57,29 @@ export class TrialsComponent implements OnInit {
   protected readonly formatDate = formatDate;
   protected readonly formatDateTime = formatDateTime;
 
-  protected readonly store = new InfiniteListStore<TrialRow>(25, (page, pageSize) =>
-    this.service.getTrials({ page, pageSize, search: this.appliedSearch, filter: this.filter() }).pipe(
+  /**
+   * Reads on below the last row shown, not by page number: a teacher marked as contacted leaves the "Not contacted"
+   * list, the pages move up, and page 2 would skip as many teachers as were marked.
+   */
+  protected readonly store: InfiniteListStore<TrialRow> = new InfiniteListStore<TrialRow>(25, (page, pageSize) => {
+    const shown = page === 1 ? [] : this.store.items();
+    return this.service.getTrials({
+      page, pageSize, search: this.appliedSearch, filter: this.filter(), beforeTrialId: shown[shown.length - 1]?.trialId,
+    }).pipe(
       tap((r) => {
         this.counts.set(r.counts);
         this.enabled.set(r.enabled);
         if (page === 1) this.edited.set({});
       }),
-      map((r) => ({ totalCount: r.totalCount, page: r.page, pageSize: r.pageSize, totalPages: r.totalPages, data: r.items })),
-    ),
-  );
+      map((r) => {
+        const loaded = shown.length + r.items.length;
+        // Rows marked on this page stay on screen but are no longer in the server's count.
+        const left = this.filter() === 'neverContacted' ? shown.filter((t) => this.contactOf(t).contacted).length : 0;
+        const totalCount = r.hasMore ? Math.max(r.totalCount + left, loaded + 1) : loaded;
+        return { totalCount, page, pageSize: r.pageSize, totalPages: r.totalPages, data: r.items };
+      }),
+    );
+  });
 
   protected readonly chips = computed<FilterChipOption<TrialFilter>[]>(() => {
     const c = this.counts();

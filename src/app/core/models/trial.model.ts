@@ -21,6 +21,8 @@ export interface TrialContact {
 }
 
 export interface TrialRow {
+  /** The cursor for reading on (every list except active and endingSoon). */
+  trialId: number;
   teacherId: number;
   fullName: string;
   teacherCode: string;
@@ -57,5 +59,7 @@ export interface TrialList {
   page: number;
   pageSize: number;
   totalPages: number;
+  /** Rows remain after the last one sent; right even while rows are being marked. */
+  hasMore: boolean;
   items: TrialRow[];
 }

@@ -13,9 +13,10 @@ export class TrialService {
   private readonly base = `${environment.apiBaseUrl}/admin/trials`;
 
   /** GET admin/trials — one page plus the count of every filter for the same search. */
-  getTrials(q: { page: number; pageSize: number; search: string; filter: TrialFilter }): Observable<TrialList> {
+  getTrials(q: { page: number; pageSize: number; search: string; filter: TrialFilter; beforeTrialId?: number }): Observable<TrialList> {
     let params = new HttpParams().set('page', q.page).set('pageSize', q.pageSize).set('filter', q.filter);
     if (q.search) params = params.set('search', q.search);
+    if (q.beforeTrialId) params = params.set('beforeTrialId', q.beforeTrialId);
     return this.http
       .get<ApiResult<TrialList>>(this.base, { params, context: skipGlobalLoading() })
       .pipe(map((r) => r.data));
