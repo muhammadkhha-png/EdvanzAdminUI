@@ -344,6 +344,33 @@ export class InsightExportError extends Error {
   }
 }
 
+/** GET api/admin/usage/suggestions: what happened after each suggestion, counted in teachers (2026-12-23). */
+export interface SuggestionOutcomes {
+  /** Suggestions from real use are switched on (AdvisorFromUse__Enabled and FeatureAdvisor__Enabled). */
+  fromUseOn: boolean;
+  /** Days after adoption that "kept" asks about. */
+  successDays: number;
+  rows: SuggestionOutcome[];
+}
+
+/** One feature × plan. Every figure is a number of teachers; rates are 0..1 of `suggested`. */
+export interface SuggestionOutcome {
+  feature: string;
+  /** all | full | managerial | managerialPlus | trial | none | centre */
+  plan: string;
+  suggested: number;
+  opened: number;
+  snoozed: number;
+  dismissed: number;
+  adopted: number;
+  kept: number;
+  openRate: number;
+  adoptionRate: number;
+  keptRate: number;
+  /** Row `all` only: teachers per state last night. */
+  states?: Record<string, number> | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ProductInsightsService {
   private readonly http = inject(HttpClient);
@@ -397,6 +424,13 @@ export class ProductInsightsService {
   getOnboarding(query: { from: string; to: string }): Observable<OnboardingFunnel> {
     return this.http
       .get<ApiResult<OnboardingFunnel>>(`${this.base}/onboarding`, { params: toParams({ ...query }), context: this.quiet() })
+      .pipe(map((r) => r.data));
+  }
+
+  /** What happened after each suggestion, per feature and plan (not tied to the week or the dates). */
+  getSuggestions(): Observable<SuggestionOutcomes> {
+    return this.http
+      .get<ApiResult<SuggestionOutcomes>>(`${environment.apiBaseUrl}/admin/usage/suggestions`, { context: this.quiet() })
       .pipe(map((r) => r.data));
   }
 

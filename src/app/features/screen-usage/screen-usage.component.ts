@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
   ScreenUsageReport,
   ScreenUsageRole,
@@ -8,7 +9,7 @@ import {
   ScreenUsageService,
   SuggestionStatsRow,
 } from '../../core/services/screen-usage.service';
-import { ADVISOR_FEATURE_LABELS, MEDIAN_TIME_LABELS, USAGE_ROLE_LABELS } from '../../shared/utils/feature-labels';
+import { ADVISOR_FEATURE_LABELS, MEDIAN_TIME_LABELS, plainWords, USAGE_ROLE_LABELS } from '../../shared/utils/feature-labels';
 
 /** A rate at or above this is called out in words on the row. */
 const HIGH = { back: 0.4, error: 0.05, empty: 0.3 };
@@ -36,7 +37,7 @@ function isoDay(d: Date): string {
 @Component({
   selector: 'app-screen-usage',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="head">
@@ -154,7 +155,9 @@ function isoDay(d: Date): string {
         <p class="sub">
           What teachers did with the one-at-a-time suggestion on Home and in «كل المميزات». Shown
           counts once per teacher per day. Adopted means the teacher used the feature after it was
-          suggested. Teachers only; the role filter does not apply.
+          suggested. Teachers only; the role filter does not apply. To see who still uses the
+          feature two weeks later, and by plan, open
+          <a routerLink="/product-insights" [queryParams]="{ tab: 'suggestions' }">Usage insights, Suggestions</a>.
         </p>
         @if (sugg().length === 0) {
           <div class="empty small">
@@ -323,7 +326,7 @@ export class ScreenUsageComponent {
   protected readonly sugg = computed<SuggestionStatsRow[]>(() => this.report()?.suggestions ?? []);
 
   protected featureLabel(f: string): string {
-    return ADVISOR_FEATURE_LABELS[f] ?? f;
+    return ADVISOR_FEATURE_LABELS[f] ?? plainWords(f);
   }
 
   /** Said in words beside the colour: half or more of the showings ended in a snooze or a dismissal. */

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -33,8 +33,9 @@ import { LOADING, trackLoad } from './pi-load';
 import { PiOnboardingComponent } from './pi-onboarding.component';
 import { PiReleasesComponent } from './pi-releases.component';
 import { PiScreensComponent } from './pi-screens.component';
+import { PiSuggestionsComponent } from './pi-suggestions.component';
 
-type Tab = 'findings' | 'screens' | 'funnels' | 'onboarding' | 'adoption' | 'churn' | 'releases' | 'export';
+type Tab = 'findings' | 'screens' | 'funnels' | 'onboarding' | 'adoption' | 'suggestions' | 'churn' | 'releases' | 'export';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'findings', label: 'Findings' },
@@ -42,6 +43,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'funnels', label: 'Funnels' },
   { id: 'onboarding', label: 'First steps' },
   { id: 'adoption', label: 'Adoption' },
+  { id: 'suggestions', label: 'Suggestions' },
   { id: 'churn', label: 'Churn risk' },
   { id: 'releases', label: 'Releases' },
   { id: 'export', label: 'Export data' },
@@ -102,6 +104,7 @@ const EXPORTS: { table: InsightExportTable; title: string; text: string }[] = [
     PiAdoptionComponent,
     PiChurnComponent,
     PiReleasesComponent,
+    PiSuggestionsComponent,
   ],
   template: `
     <header class="head">
@@ -284,6 +287,9 @@ const EXPORTS: { table: InsightExportTable; title: string; text: string }[] = [
           }
           @case ('adoption') {
             <app-pi-adoption [week]="week$()" [focus]="adoptionFocus()" />
+          }
+          @case ('suggestions') {
+            <app-pi-suggestions />
           }
           @case ('churn') {
             <app-pi-churn [week]="week$()" />
@@ -666,6 +672,11 @@ export class ProductInsightsComponent {
 
   protected readonly weeks = computed<string[]>(() => this.overview().data?.availableWeeks ?? []);
   protected readonly shownWeek = computed(() => this.pickedWeek() ?? this.overview().data?.weekStart ?? null);
+
+  constructor() {
+    // On a phone the tab row scrolls: a link to a later tab shows that tab, not only its page.
+    afterNextRender(() => document.getElementById(`pi-tab-${this.tab()}`)?.scrollIntoView({ block: 'nearest', inline: 'center' }));
+  }
 
   go(tab: Tab): void {
     this.tab.set(tab);
