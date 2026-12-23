@@ -30,15 +30,17 @@ import {
 } from './pi-format';
 import { PiFunnelsComponent } from './pi-funnels.component';
 import { LOADING, trackLoad } from './pi-load';
+import { PiOnboardingComponent } from './pi-onboarding.component';
 import { PiReleasesComponent } from './pi-releases.component';
 import { PiScreensComponent } from './pi-screens.component';
 
-type Tab = 'findings' | 'screens' | 'funnels' | 'adoption' | 'churn' | 'releases' | 'export';
+type Tab = 'findings' | 'screens' | 'funnels' | 'onboarding' | 'adoption' | 'churn' | 'releases' | 'export';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'findings', label: 'Findings' },
   { id: 'screens', label: 'Screens' },
   { id: 'funnels', label: 'Funnels' },
+  { id: 'onboarding', label: 'First steps' },
   { id: 'adoption', label: 'Adoption' },
   { id: 'churn', label: 'Churn risk' },
   { id: 'releases', label: 'Releases' },
@@ -46,7 +48,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 /** Tabs whose numbers follow the date window (the rest follow the week). */
-const RANGE_TABS: Tab[] = ['screens', 'funnels', 'export'];
+const RANGE_TABS: Tab[] = ['screens', 'funnels', 'onboarding', 'export'];
 
 const EXPORTS: { table: InsightExportTable; title: string; text: string }[] = [
   {
@@ -96,6 +98,7 @@ const EXPORTS: { table: InsightExportTable; title: string; text: string }[] = [
     PiFindingsComponent,
     PiScreensComponent,
     PiFunnelsComponent,
+    PiOnboardingComponent,
     PiAdoptionComponent,
     PiChurnComponent,
     PiReleasesComponent,
@@ -275,6 +278,9 @@ const EXPORTS: { table: InsightExportTable; title: string; text: string }[] = [
               [focus]="funnelFocus()"
               (roleChange)="funnelsRole.set($event)"
             />
+          }
+          @case ('onboarding') {
+            <app-pi-onboarding [range]="range()" />
           }
           @case ('adoption') {
             <app-pi-adoption [week]="week$()" [focus]="adoptionFocus()" />

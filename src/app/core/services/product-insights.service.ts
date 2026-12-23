@@ -285,6 +285,31 @@ export interface InsightReleases {
 
 // ── queries ─────────────────────────────────────────────────────────────────
 
+export interface OnboardingStep {
+  step: string;
+  reached: number;
+  reachedPercent: number;
+  /** Accounts whose first missing step is this one. */
+  stoppedBefore: number;
+  /** Hours from sign-up; null when nobody reached the step. */
+  medianHours: number | null;
+  p90Hours: number | null;
+}
+
+export interface OnboardingAccount {
+  accountType: string;
+  signedUp: number;
+  completed: number;
+  steps: OnboardingStep[];
+}
+
+export interface OnboardingFunnel {
+  from: string;
+  to: string;
+  newOnboardingOn: boolean;
+  accounts: OnboardingAccount[];
+}
+
 export interface InsightRangeQuery {
   from?: string | null;
   to?: string | null;
@@ -365,6 +390,13 @@ export class ProductInsightsService {
         params: toParams({ ...query }),
         context: this.quiet(),
       })
+      .pipe(map((r) => r.data));
+  }
+
+  /** Accounts that signed up in the range and how far they got (from their real data, 2026-12-23). */
+  getOnboarding(query: { from: string; to: string }): Observable<OnboardingFunnel> {
+    return this.http
+      .get<ApiResult<OnboardingFunnel>>(`${this.base}/onboarding`, { params: toParams({ ...query }), context: this.quiet() })
       .pipe(map((r) => r.data));
   }
 

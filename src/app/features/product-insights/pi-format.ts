@@ -140,6 +140,12 @@ export const FUNNEL_LABELS: Record<string, string> = {
   sendMessage: 'Send a message',
   linkParent: 'Link a parent',
   linkTeacher: 'Link to a teacher',
+  onboardingTeacher: 'Teacher first steps',
+  onboardingAssistant: 'Assistant first steps',
+  onboardingStudent: 'Student first steps',
+  onboardingParent: 'Parent first steps',
+  onboardingCenter: 'Centre first steps',
+  practiceClass: 'Practice class',
 };
 
 // ── numbers ─────────────────────────────────────────────────────────────────

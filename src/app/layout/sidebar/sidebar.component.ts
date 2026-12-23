@@ -248,6 +248,7 @@ export class SidebarComponent {
       items: [
         { label: 'Console', icon: '◎', route: '/console', roles: ['SuperAdmin'] },
         { label: 'Teachers', icon: '▤', route: '/teachers', roles: ['SuperAdmin'] },
+        { label: 'New trials', icon: '🌱', route: '/trials', roles: ['SuperAdmin', 'SupportAdmin'] },
       ],
     },
     {

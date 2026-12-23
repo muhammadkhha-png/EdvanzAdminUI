@@ -123,6 +123,13 @@ export const APP_ROUTES: Routes = [
           ),
       },
       {
+        // «تجارب جديدة» (2026-12-23): teachers on the automatic free trial, for the team that calls them.
+        path: 'trials',
+        canActivate: [permissionGuard],
+        data: { breadcrumb: 'New trials', roles: ['SuperAdmin', 'SupportAdmin'] },
+        loadComponent: () => import('./features/trials/trials.component').then((m) => m.TrialsComponent),
+      },
+      {
         path: 'promotions',
         canActivate: [permissionGuard],
         data: { roles: ['SuperAdmin'] },
