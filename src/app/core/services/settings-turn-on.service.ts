@@ -15,6 +15,8 @@ export interface TurnOnRequest {
   teacherIds?: number[];
   allSubscribed?: boolean;
   settings: TurnOnSettingKey[];
+  /** One message in the bell of each teacher who changes, never on the phone. The API reads an omitted field as yes. */
+  tellTeachers: boolean;
 }
 
 /** The answer of a preview, a run and a take-back: the same shape. */
@@ -24,12 +26,37 @@ export interface TurnOnResult {
   batchId: string | null;
   teachersLooked: number;
   teachersChanged: number;
+  /** Teachers who get the bell message (would get it, on a preview). Absent on the way back and from an older API. */
+  teachersTold?: number | null;
+  /** The way back only: unread bell messages of the run that were (or would be) removed. */
+  messagesRemoved?: number | null;
   changed: Record<string, number>;
   teachers: { teacherId: number; name: string; code: string; settings: string[] }[];
   skipped: { teacherId: number; name: string; setting: string; reason: string }[];
   skippedByReason: Record<string, number>;
   /** Asked for, and not an active teacher. */
   notFound: number[];
+}
+
+/** One past run. Every number counts teachers. */
+export interface TurnOnRun {
+  batchId: string;
+  turnedOnAt: string;
+  byUserId: number;
+  byName?: string | null;
+  teachers: number;
+  /** A teacher with two settings can be in both of the next two. */
+  teachersStillOn: number;
+  teachersTakenBack: number;
+  lastTakenBackAt?: string | null;
+  settings: { setting: string; turnedOn: number; stillOn: number; takenBack: number }[];
+}
+
+export interface TurnOnRunsPage {
+  totalCount: number;
+  page: number;
+  totalPages: number;
+  data: TurnOnRun[];
 }
 
 /** Why a call failed, in the terms the page needs. */
@@ -48,6 +75,13 @@ export class SettingsTurnOnService {
   turnOn(body: TurnOnRequest, dryRun: boolean): Observable<TurnOnResult> {
     return this.http
       .post<ApiResult<TurnOnResult>>(this.base, body, { params: { dryRun }, context: this.quiet() })
+      .pipe(map((r) => r.data));
+  }
+
+  /** Past runs, newest first. Works while the tool is switched off. */
+  getRuns(page: number, pageSize = 20): Observable<TurnOnRunsPage> {
+    return this.http
+      .get<ApiResult<TurnOnRunsPage>>(this.base, { params: { page, pageSize }, context: this.quiet() })
       .pipe(map((r) => r.data));
   }
 

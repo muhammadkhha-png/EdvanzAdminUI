@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { TeacherLookupItem } from '../../core/models/teacher.model';
 import {
   MAX_NAMED_ACCOUNTS,
@@ -8,16 +9,17 @@ import {
   TurnOnFailure,
   TurnOnRequest,
   TurnOnResult,
+  TurnOnRun,
 } from '../../core/services/settings-turn-on.service';
+import { Subscription } from 'rxjs';
 import { ToastService } from '../../core/services/toast.service';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { SkeletonRowsComponent } from '../../shared/ui/skeleton-rows.component';
 import { TURN_ON_SETTING_KEYS, TurnOnSettingKey } from '../../shared/utils/api-feature-keys';
 import { formatDateTime } from '../../shared/utils/time-format';
 import { TurnOnAccountsComponent } from './turn-on-accounts.component';
-import { changedSentence, count, TURN_ON_SETTINGS } from './turn-on-labels';
+import { changedSentence, count, settingLabel, TURN_ON_SETTINGS } from './turn-on-labels';
 import { TurnOnOutcomeComponent } from './turn-on-outcome.component';
-import { markTakenBack, readRuns, rememberRun } from './turn-on-runs';
 
 /** A run number as the server writes it. */
 const RUN_NUMBER = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -72,7 +74,8 @@ export class SettingsTurnOnComponent {
   protected readonly settings = signal<TurnOnSettingKey[]>([]);
   protected readonly who = signal<'chosen' | 'all'>('chosen');
   protected readonly picked = signal<TeacherLookupItem[]>([]);
-  protected readonly runKept = signal(true);
+  /** «قول للمدرسين»: one message in each teacher's bell. */
+  protected readonly tell = signal(true);
   /** What the shown preview was asked with. */
   private asked: TurnOnRequest | null = null;
 
@@ -84,11 +87,74 @@ export class SettingsTurnOnComponent {
 
   // ── taking back ──
   protected readonly back = new Flow();
-  protected readonly runs = signal(readRuns());
+  protected readonly runs = signal<TurnOnRun[]>([]);
+  protected readonly runsTotal = signal(0);
+  /** `missing` = this API has no list of runs yet; the number can still be pasted. */
+  protected readonly runsState = signal<'loading' | 'ready' | 'failed' | 'missing'>('loading');
+  private runsPage = 0;
+  private runsCall?: Subscription;
   protected readonly runNumber = signal('');
   protected readonly keepUsed = signal(true);
   protected readonly runNumberOk = computed(() => RUN_NUMBER.test(this.runNumber().trim()));
 
+  constructor() {
+    this.loadRuns();
+    inject(DestroyRef).onDestroy(() => this.runsCall?.unsubscribe());
+  }
+
+  /** Page 1 replaces the list; a later page is added under it. What is already shown stays until the answer is here. */
+  protected loadRuns(page = 1): void {
+    this.runsCall?.unsubscribe();
+    this.runsState.set('loading');
+    this.runsCall = this.api.getRuns(page).subscribe({
+      next: (r) => {
+        const known = new Set(page === 1 ? [] : this.runs().map((x) => x.batchId));
+        this.runs.update((old) => [...(page === 1 ? [] : old), ...r.data.filter((x) => !known.has(x.batchId))]);
+        this.runsPage = r.page;
+        this.runsTotal.set(r.totalCount);
+        this.runsState.set('ready');
+      },
+      // An API without the list answers 405 (it only knows the POST on this address) or 404.
+      error: (e: unknown) =>
+        this.runsState.set(e instanceof HttpErrorResponse && (e.status === 404 || e.status === 405) ? 'missing' : 'failed'),
+    });
+  }
+  protected olderRuns(): void {
+    this.loadRuns(this.runsPage + 1);
+  }
+  protected isListed(batchId: string): boolean {
+    return this.runs().some((r) => r.batchId === batchId);
+  }
+  /** "Homework: turned on for 3, still on for 1, taken back for 1, turned off by 1 teacher". */
+  protected runLine(s: TurnOnRun['settings'][number]): string {
+    const off = s.turnedOn - s.stillOn - s.takenBack;
+    return [
+      `${settingLabel(s.setting)}: turned on for ${s.turnedOn}`,
+      `still on for ${s.stillOn}`,
+      ...(s.takenBack > 0 ? [`taken back for ${s.takenBack}`] : []),
+      ...(off > 0 ? [`turned off by ${count(off, 'teacher')}`] : []),
+    ].join(', ');
+  }
+
+  /** Who hears about it, as one sentence. The tick cannot differ from the shown numbers: changing it clears them. */
+  protected toldSentence(r: TurnOnResult): string {
+    if (!this.tell()) return r.dryRun ? 'The teachers will not be told.' : 'The teachers were not told.';
+    if (r.teachersTold == null) return 'This server cannot tell the teachers yet, so nobody gets a message.';
+    if (r.teachersTold === 0) {
+      return r.dryRun
+        ? 'This message is paused on the server, so nobody would be told.'
+        : 'The message could not be sent, so nobody was told. The settings are on.';
+    }
+    const who = count(r.teachersTold, 'teacher');
+    return r.dryRun
+      ? `${who} will get one message in the bell, not on the phone.`
+      : `${who} told with one message in the bell, not on the phone. It can take a minute to arrive.`;
+  }
+
+  protected setTell(value: boolean): void {
+    this.tell.set(value);
+    this.on.clear();
+  }
   protected toggleSetting(key: TurnOnSettingKey): void {
     this.settings.update((s) => (s.includes(key) ? s.filter((x) => x !== key) : [...s, key]));
     this.on.clear();
@@ -106,8 +172,8 @@ export class SettingsTurnOnComponent {
     if (this.missing() || this.on.busy()) return;
     const body: TurnOnRequest =
       this.who() === 'all'
-        ? { allSubscribed: true, settings: this.settings() }
-        : { teacherIds: this.picked().map((t) => t.id), settings: this.settings() };
+        ? { allSubscribed: true, settings: this.settings(), tellTeachers: this.tell() }
+        : { teacherIds: this.picked().map((t) => t.id), settings: this.settings(), tellTeachers: this.tell() };
     this.on.clear();
     this.on.busy.set('preview');
     this.api.turnOn(body, true).subscribe({
@@ -126,7 +192,7 @@ export class SettingsTurnOnComponent {
     // The accounts the preview named, so an account that subscribed in the meantime is not changed unseen.
     const body: TurnOnRequest =
       preview.teachers.length <= MAX_NAMED_ACCOUNTS
-        ? { teacherIds: preview.teachers.map((t) => t.teacherId), settings: this.asked.settings }
+        ? { teacherIds: preview.teachers.map((t) => t.teacherId), settings: this.asked.settings, tellTeachers: this.asked.tellTeachers }
         : this.asked;
     this.on.busy.set('run');
     this.api.turnOn(body, false).subscribe({
@@ -134,10 +200,7 @@ export class SettingsTurnOnComponent {
         this.on.busy.set(null);
         this.on.confirming.set(false);
         this.on.done.set(r);
-        if (r.batchId) {
-          this.runKept.set(rememberRun({ ...r, batchId: r.batchId }));
-          this.runs.set(readRuns());
-        }
+        this.loadRuns();
       },
       error: (e: unknown) => this.fail(this.on, e, true),
     });
@@ -147,6 +210,7 @@ export class SettingsTurnOnComponent {
     this.on.clear();
     this.settings.set([]);
     this.picked.set([]);
+    this.tell.set(true);
   }
 
   /** Opens the take-back of one run with its preview: the first of the two steps. */
@@ -188,8 +252,7 @@ export class SettingsTurnOnComponent {
         this.back.done.set(r);
         // The run above is no longer how things are.
         if (this.on.done()?.batchId === preview.batchId) this.on.clear();
-        markTakenBack(preview.batchId as string);
-        this.runs.set(readRuns());
+        this.loadRuns();
       },
       error: (e: unknown) => this.fail(this.back, e, true),
     });
@@ -215,6 +278,9 @@ export class SettingsTurnOnComponent {
     flow.failedRun.set(run);
     flow.failure.set(readTurnOnFailure(e));
     // The numbers may be old now: a new preview is the way on.
-    if (run) flow.preview.set(null);
+    if (run) {
+      flow.preview.set(null);
+      this.loadRuns();
+    }
   }
 }

@@ -23,7 +23,12 @@ code { font-family: var(--font-mono); font-size: .9em; color: var(--ink); overfl
 .runs { list-style: none; margin: 0 0 var(--s-4); padding: 0; border-top: 1px solid var(--rule); }
 .runs li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); padding: var(--s-2) 0;
   border-bottom: 1px solid var(--rule); font-size: var(--t-sm); }
-.runs .btn { min-height: 36px; }
+.runs .btn { min-height: 44px; }
+.runs .hint { margin: 0; }
+.runs-note { margin: 0 0 var(--s-4); }
+button.older { display: block; min-height: 44px; }
+h4 { margin: 0 0 var(--s-1); font-size: var(--t-base); font-weight: 650; }
+.run-text { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
 .run-text strong { font-weight: 600; margin-right: var(--s-2); }
 .run-input { max-width: 420px; font-family: var(--font-mono); font-size: var(--t-sm); }
 @media (max-width: 575.98px) {

@@ -20,6 +20,12 @@ interface NameRow { id: number; name: string; code?: string; settings: string }
       <app-kpi-tile label="Accounts checked" [value]="result().teachersLooked" />
       <app-kpi-tile [label]="changedWord()" [value]="result().teachersChanged" [caption]="bySetting()" />
       <app-kpi-tile label="Accounts with no change" [value]="result().teachersLooked - result().teachersChanged" />
+      @if (result().teachersTold != null) {
+        <app-kpi-tile [label]="result().dryRun ? 'Would be told in the bell' : 'Told in the bell'" [value]="result().teachersTold!" />
+      }
+      @if (result().messagesRemoved != null) {
+        <app-kpi-tile [label]="result().dryRun ? 'Unread messages that would be removed' : 'Unread messages removed'" [value]="result().messagesRemoved!" />
+      }
     </div>
 
     @if (changedRows().length > 0) {

@@ -1,7 +1,7 @@
 <div class="page-header">
   <div>
     <h2 class="h4 mb-1">Turn on settings</h2>
-    <p class="text-muted mb-0">Turn on homework, recitation or attendance messages for teachers who never used them. You always see who would change first. Teachers get no notice, and every run can be taken back.</p>
+    <p class="text-muted mb-0">Turn on homework, recitation or attendance messages for teachers who never used them. You always see who would change first. The teachers are told in their bell unless you say otherwise, and every run can be taken back.</p>
   </div>
 </div>
 
@@ -23,7 +23,7 @@
             @if (back) {
               <p>Preview the same run again. Settings that were taken back are listed as "Already taken back before".</p>
             } @else {
-              <p>Preview the same choices again. If the accounts are now listed as "Already on", it was saved. Its number is in the server log, under "Settings turn-on".</p>
+              <p>Preview the same choices again. If the accounts are now listed as "Already on", it was saved. {{ runsState() === 'missing' ? 'Its number is in the server log, under "Settings turn-on".' : 'The run is then in the list of past runs below.' }}</p>
             }
           } @else {
             <h3>We couldn't reach the server. Nothing was changed.</h3>
@@ -68,6 +68,14 @@
       </label>
     </fieldset>
 
+    <fieldset [disabled]="!!on.busy()">
+      <legend>Message</legend>
+      <label class="pick">
+        <input type="checkbox" class="form-check-input" [checked]="tell()" (change)="setTell($any($event.target).checked)" />
+        <span><strong>Tell the teachers</strong> <span lang="ar" dir="rtl" class="ar">قول للمدرسين</span><small>One message in the bell of each teacher who changes, never on the phone. It says what was turned on and where to turn it off.</small></span>
+      </label>
+    </fieldset>
+
     <div class="go">
       <button type="button" class="btn btn-primary" [disabled]="!!missing() || !!on.busy()" (click)="previewOn()">
         @if (on.busy() === 'preview') { <span class="spinner-sm" aria-hidden="true"></span> Checking… } @else { Preview who would change }
@@ -86,13 +94,14 @@
           <p class="hint">The accounts changed between the preview and the run. Preview again to see how they are now.</p>
         } @else {
           <h3 class="block-title ok">Done: {{ sentence(r.changed) }}</h3>
+          <p class="hint">{{ toldSentence(r) }}</p>
           @if (fewer(on) > 0) {
             <p class="hint">The preview named {{ n(fewer(on), 'more account') }}. It changed in the meantime, so it was left alone.</p>
           }
           @if (r.batchId; as id) {
             <p class="run-no">Run number <code>{{ id }}</code>
               <button type="button" class="btn btn-sm btn-outline-secondary" (click)="copy(id)">Copy</button></p>
-            <p class="hint">{{ runKept() ? 'This browser keeps the number for you, below. Copy it if someone else may need to take the run back.' : 'This browser could not keep the number. Copy it now: it is the only way to take this run back.' }}</p>
+            <p class="hint">{{ isListed(id) ? 'The run is also in the list of past runs below.' : 'Copy the number now: you need it to take this run back if the list of past runs is not available.' }}</p>
           }
         }
         <app-turn-on-outcome [result]="r" way="on" />
@@ -107,6 +116,7 @@
     @if (on.preview(); as p) {
       <div class="step" aria-live="polite">
         <h3 class="block-title">2. Preview: nothing has changed yet</h3>
+        @if (p.teachersChanged > 0) { <p class="hint">{{ toldSentence(p) }}</p> }
         <app-turn-on-outcome [result]="p" way="on" />
         <div class="go">
           @if (p.teachersChanged > 0) {
@@ -125,21 +135,40 @@
 <section class="card" aria-labelledby="backTitle" #backBlock>
   <div class="card-body">
     <h3 id="backTitle" class="block-title">Take a run back</h3>
+    <h4 id="runsTitle">Past runs</h4>
     @if (runs().length > 0) {
-      <p class="hint">Runs done from this browser, newest first.</p>
-      <ul class="runs">
+      <p class="hint">Everyone's runs, newest first. Showing {{ runs().length }} of {{ runsTotal() }}.</p>
+      <ul class="runs" aria-labelledby="runsTitle">
         @for (r of runs(); track r.batchId) {
           <li>
-            <span class="run-text"><strong>{{ when(r.at) }}</strong> {{ sentence(r.changed) }}
-              @if (r.takenBackAt) { <small>Taken back {{ when(r.takenBackAt) }}</small> }
-            </span>
-            <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="!!back.busy()" [attr.aria-label]="'Preview taking back the run of ' + when(r.at)"
-                    (click)="takeBack(r.batchId)">Preview taking it back</button>
+            <div class="run-text">
+              <strong>{{ when(r.turnedOnAt) }}</strong> {{ n(r.teachers, 'teacher') }}, by <bdi>{{ r.byName || 'user #' + r.byUserId }}</bdi>
+              @for (s of r.settings; track s.setting) { <small>{{ runLine(s) }}</small> }
+              @if (r.lastTakenBackAt) { <small>Last taken back {{ when(r.lastTakenBackAt) }}</small> }
+            </div>
+            @if (r.teachersStillOn > 0) {
+              <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="!!back.busy()" [attr.aria-label]="'Preview taking back the run of ' + when(r.turnedOnAt)"
+                      (click)="takeBack(r.batchId)">Preview taking it back</button>
+            } @else {
+              <span class="hint">Nothing left to take back</span>
+            }
           </li>
         }
       </ul>
-    } @else {
-      <p class="hint">No run was done from this browser. For a run done elsewhere, paste its number.</p>
+    }
+    @switch (runsState()) {
+      @case ('loading') { @if (runs().length === 0) { <app-skeleton-rows [rows]="3" /> } }
+      @case ('missing') { <p class="hint runs-note">The list of past runs is not available on this server yet. Paste the number of the run instead.</p> }
+      @case ('failed') {
+        <div class="fail runs-note" role="alert">
+          <h3>{{ runs().length > 0 ? 'We could not update the past runs. The list above may be old.' : 'We could not load the past runs.' }}</h3>
+          <p>You can still paste the number of a run. <button type="button" class="btn btn-sm btn-outline-secondary" (click)="loadRuns()">Try again</button></p>
+        </div>
+      }
+      @default { @if (runs().length === 0) { <p class="hint runs-note">No run has been done yet.</p> } }
+    }
+    @if (runs().length > 0 && runs().length < runsTotal() && runsState() !== 'failed') {
+      <button type="button" class="btn btn-sm btn-outline-secondary runs-note older" [disabled]="runsState() === 'loading'" (click)="olderRuns()">Show older runs</button>
     }
 
     <label class="form-label" for="runNumber">Run number</label>
@@ -191,7 +220,7 @@
 @if (on.confirming() && on.preview(); as p) {
   <app-modal [heading]="'Turn on for ' + n(p.teachersChanged, 'account') + '?'" [dismissOnBackdrop]="false" (dismissed)="!on.busy() && on.confirming.set(false)">
     <p>{{ sentence(p.changed) }}.</p>
-    <p>{{ n(p.teachersLooked - p.teachersChanged, 'checked account') }} will not change. The teachers get no notice; they find the setting on the next time they open the app.</p>
+    <p>{{ n(p.teachersLooked - p.teachersChanged, 'checked account') }} will not change. {{ toldSentence(p) }}</p>
     <p class="mb-0">You can take the whole run back later with its number.</p>
     <ng-container modalActions>
       <button type="button" class="btn btn-outline-secondary" [disabled]="!!on.busy()" (click)="on.confirming.set(false)">Cancel</button>
@@ -205,6 +234,7 @@
 @if (back.confirming() && back.preview(); as p) {
   <app-modal [heading]="'Take back for ' + n(p.teachersChanged, 'account') + '?'" [dismissOnBackdrop]="false" (dismissed)="!back.busy() && back.confirming.set(false)">
     <p>{{ sentence(p.changed) }} will go back to how it was before the run.</p>
+    <p>{{ p.messagesRemoved ? n(p.messagesRemoved, 'unread message') + ' about it will be removed from the bell. ' : '' }}The teachers get no new message.</p>
     <p class="mb-0">{{ keepUsed() ? 'Settings used or saved since the run stay on.' : 'This includes settings the teachers have used since the run. Marks they recorded are not deleted.' }}</p>
     <ng-container modalActions>
       <button type="button" class="btn btn-outline-secondary" [disabled]="!!back.busy()" (click)="back.confirming.set(false)">Cancel</button>
