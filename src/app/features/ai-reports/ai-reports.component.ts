@@ -8,6 +8,7 @@ import {
   IssueReportRow,
   IssueReportStatus,
   IssueReportSummary,
+  IssueReportType,
 } from '../../core/models/ai-assistant.model';
 import { InfiniteListStore } from '../../shared/utils/infinite-list-store';
 import { InfiniteScrollDirective } from '../../shared/directives/infinite-scroll.directive';
@@ -16,23 +17,30 @@ import { FilterChipOption, FilterChipsComponent } from '../../shared/ui/filter-c
 import { SkeletonRowsComponent } from '../../shared/ui/skeleton-rows.component';
 import { PillTone, StatusPillComponent } from '../../shared/ui/status-pill.component';
 import { formatDateTimeLang, timeAgoLang } from '../ai-assistant/ai-format';
-import { ASSISTANT_NAME } from '../../shared/utils/feature-labels';
-import { ACCOUNT_ROLE_LABELS, ISSUE_REPORT_STATUS_LABELS } from '../ai-assistant/ai-labels';
+import { ASSISTANT_NAME, plainWords } from '../../shared/utils/feature-labels';
+import { ACCOUNT_ROLE_LABELS, ISSUE_REPORT_STATUS_LABELS, REPORT_TYPE_LABELS } from '../ai-assistant/ai-labels';
+import { REPORT_TYPE_KEYS } from '../../shared/utils/api-feature-keys';
 import { AiUiLang, AiUiLangService } from '../ai-assistant/ai-ui-lang';
 import { AiReportPanelComponent } from './ai-report-panel.component';
 
 const PAGE_SIZE = 20;
 type StatusFilter = 'all' | IssueReportStatus;
 const FILTERS: StatusFilter[] = ['all', 'new', 'working', 'done'];
+type TypeFilter = 'all' | IssueReportType;
 
 const MSG: Record<AiUiLang, Record<string, string>> = {
   en: {
-    title: 'Bug reports',
-    lead: 'Problems teachers, assistants and centers report from the app with «{name}» — with the screen, the app build, an optional screenshot and, if they agreed, the chat. Reply here; they get a notification and see it in «My reports».',
-    searchLabel: 'Search bug reports',
+    title: 'Reports',
+    lead: 'Problems, suggestions and questions that teachers, assistants and centers send from the app or with «{name}» — with the screen, the app build, an optional screenshot and, if they agreed, the chat. Reply here; they get a notification and see it in «My reports».',
+    searchLabel: 'Search reports',
     searchPh: 'Report text, the reporter\'s name or phone, or the teacher',
     clear: 'Clear filters',
     chipsLabel: 'Report status',
+    typesLabel: 'Report type',
+    allTypes: 'All types',
+    typeNew: '{type} · {n} new',
+    typesOff: 'The server does not send report types now (AppReports__Enabled is off), so every report is shown.',
+    fromScreen: 'Sent from',
     all: 'All',
     colStatus: 'Status',
     colReport: 'Report',
@@ -44,12 +52,12 @@ const MSG: Record<AiUiLang, Record<string, string>> = {
     screenshot: 'Screenshot',
     chat: 'Chat attached',
     noPhone: 'No phone',
-    loadFailed: 'We couldn\'t load the bug reports. Check your connection, then try again.',
+    loadFailed: 'We couldn\'t load the reports. Check your connection, then try again.',
     tryAgain: 'Try again',
-    emptyTitle: 'No bug reports yet',
-    emptyMsg: 'Reports appear here when someone taps «Report a problem» in the app.',
+    emptyTitle: 'No reports yet',
+    emptyMsg: 'Reports appear here when someone reports a problem or suggests something in the app.',
     noMatchTitle: 'No report matches',
-    noMatchMsg: 'Try other words or another status — or clear the filters.',
+    noMatchMsg: 'Try other words, another status or another type — or clear the filters.',
     moreFailed: 'Couldn\'t load more.',
     loadingMore: 'Loading more…',
     loading: 'Loading…',
@@ -62,11 +70,16 @@ const MSG: Record<AiUiLang, Record<string, string>> = {
   },
   ar: {
     title: 'البلاغات',
-    lead: 'المشاكل اللي المدرّسين والمساعدين والسناتر بيبلّغوا عنها من التطبيق مع «{name}» — ومعاها الشاشة ونسخة التطبيق وصورة لو حبّوا، والشات لو وافقوا. رد من هنا؛ هيوصلهم إشعار ويشوفوا الرد في «بلاغاتي».',
+    lead: 'المشاكل والاقتراحات والأسئلة اللي المدرّسين والمساعدين والسناتر بيبعتوها من التطبيق أو مع «{name}» — ومعاها الشاشة ونسخة التطبيق وصورة لو حبّوا، والشات لو وافقوا. رد من هنا؛ هيوصلهم إشعار ويشوفوا الرد في «بلاغاتي».',
     searchLabel: 'دوّر في البلاغات',
     searchPh: 'كلام البلاغ، أو اسم صاحبه أو رقمه، أو المدرّس',
     clear: 'امسح الفلاتر',
     chipsLabel: 'حالة البلاغ',
+    typesLabel: 'نوع البلاغ',
+    allTypes: 'كل الأنواع',
+    typeNew: '{type} · {n} جديد',
+    typesOff: 'السيرفر مش بيبعت نوع البلاغ دلوقتي (AppReports__Enabled مقفول)، فكل البلاغات ظاهرة.',
+    fromScreen: 'اتبعت من',
     all: 'الكل',
     colStatus: 'الحالة',
     colReport: 'البلاغ',
@@ -81,9 +94,9 @@ const MSG: Record<AiUiLang, Record<string, string>> = {
     loadFailed: 'معرفناش نحمّل البلاغات. اتأكد من النت وجرّب تاني.',
     tryAgain: 'جرّب تاني',
     emptyTitle: 'مفيش بلاغات لسه',
-    emptyMsg: 'البلاغات بتظهر هنا لما حد يدوس «بلّغ عن مشكلة» في التطبيق.',
+    emptyMsg: 'البلاغات بتظهر هنا لما حد يبلّغ عن مشكلة أو يقترح حاجة من التطبيق.',
     noMatchTitle: 'مفيش بلاغ مطابق',
-    noMatchMsg: 'جرّب كلام تاني أو حالة تانية — أو امسح الفلاتر.',
+    noMatchMsg: 'جرّب كلام تاني أو حالة أو نوع تاني — أو امسح الفلاتر.',
     moreFailed: 'معرفناش نحمّل الباقي.',
     loadingMore: 'بنحمّل الباقي…',
     loading: 'بنحمّل…',
@@ -97,8 +110,8 @@ const MSG: Record<AiUiLang, Record<string, string>> = {
 };
 
 /**
- * SuperAdmin → Bug reports («البلاغات», 2026-12-16). What people report from the app with the
- * in-app assistant. Search, status and the open report live in the URL (?q, ?status, ?report),
+ * SuperAdmin → Reports («البلاغات», 2026-12-16; types 2026-12-23). What people report from the app with the
+ * in-app assistant. Search, status, type and the open report live in the URL (?q, ?status, ?type, ?report),
  * so a refresh or a shared link shows the same view. Built from the shared UI kit
  * (docs/ui-standard.md) with the EN / ع switch the teacher forms use (Arabic by default).
  */
@@ -122,6 +135,7 @@ export class AiReportsComponent implements OnInit {
   protected readonly lang = this.langStore.lang;
   protected readonly searchControl = new FormControl<string>('', { nonNullable: true });
   protected readonly status = signal<StatusFilter>('all');
+  protected readonly type = signal<TypeFilter>('all');
   protected readonly openReportId = signal<number | null>(null);
   private readonly summary = signal<IssueReportSummary | null>(null);
   /** The search the list was last loaded with (the URL's q), never the box's live text. */
@@ -146,6 +160,7 @@ export class AiReportsComponent implements OnInit {
         pageSize,
         search: this.appliedSearch || null,
         status: this.status() === 'all' ? null : (this.status() as IssueReportStatus),
+        type: this.type() === 'all' ? null : (this.type() as IssueReportType),
       },
       { lang: this.lang(), quiet: page > 1 },
     ),
@@ -154,16 +169,37 @@ export class AiReportsComponent implements OnInit {
   protected readonly chips = computed<FilterChipOption<StatusFilter>[]>(() => {
     const s = this.summary();
     const labels = ISSUE_REPORT_STATUS_LABELS[this.lang()];
+    // The server counts the statuses over every type, so with a type picked only "New" is known.
+    const type = this.type();
+    const one = type !== 'all' && this.typesOn();
     return [
-      { value: 'all', label: this.t('all'), count: s ? s.new + s.working + s.done : null },
-      { value: 'new', label: labels.new, count: s?.new ?? null },
-      { value: 'working', label: labels.working, count: s?.working ?? null },
-      { value: 'done', label: labels.done, count: s?.done ?? null },
+      { value: 'all', label: this.t('all'), count: s && !one ? s.new + s.working + s.done : null },
+      { value: 'new', label: labels.new, count: (one ? s?.newByType?.[type as IssueReportType] : s?.new) ?? null },
+      { value: 'working', label: labels.working, count: one ? null : (s?.working ?? null) },
+      { value: 'done', label: labels.done, count: one ? null : (s?.done ?? null) },
     ];
   });
 
+  /** The server sends types (AppReports__Enabled). Null = the counts have not arrived. */
+  private readonly typesKnown = computed<boolean | null>(() => {
+    const s = this.summary();
+    return s ? s.newByType != null : null;
+  });
+  protected readonly typesOn = computed(() => this.typesKnown() === true);
+  /** A shared link asks for a type and the server ignores it: said out loud, not shown as if filtered. */
+  protected readonly typeIgnored = computed(() => this.typesKnown() === false && this.type() !== 'all');
+
+  protected readonly typeChips = computed<FilterChipOption<TypeFilter>[]>(() => [
+    { value: 'all', label: this.t('allTypes') },
+    ...REPORT_TYPE_KEYS.map((k) => {
+      const n = this.summary()?.newByType?.[k] ?? 0;
+      const label = this.typeLabel(k);
+      return { value: k, label: n > 0 ? this.t('typeNew').replace('{type}', label).replace('{n}', String(n)) : label };
+    }),
+  ]);
+
   protected readonly isFiltered = computed(
-    () => this.status() !== 'all' || !!this.appliedSearchSignal(),
+    () => this.status() !== 'all' || this.type() !== 'all' || !!this.appliedSearchSignal(),
   );
 
   /** "Showing 20 of 134 reports" — the SERVER's total for the current filter. */
@@ -184,9 +220,11 @@ export class AiReportsComponent implements OnInit {
       const search = q.get('q') ?? '';
       const rawStatus = (q.get('status') as StatusFilter) ?? 'all';
       const status: StatusFilter = FILTERS.includes(rawStatus) ? rawStatus : 'all';
+      const rawType = q.get('type') as IssueReportType;
+      const type: TypeFilter = REPORT_TYPE_KEYS.includes(rawType) ? rawType : 'all';
       const report = q.get('report');
       const listChanged =
-        search !== this.appliedSearch || status !== this.status() || !this.store.initialized();
+        search !== this.appliedSearch || status !== this.status() || type !== this.type() || !this.store.initialized();
       this.appliedSearch = search;
       this.appliedSearchSignal.set(search);
       // Only overwrite the box when the URL says something else (back/forward, a shared link) —
@@ -195,6 +233,7 @@ export class AiReportsComponent implements OnInit {
         this.searchControl.setValue(search, { emitEvent: false });
       }
       this.status.set(status);
+      this.type.set(type);
       this.openReportId.set(report ? Number(report) || null : null);
       if (listChanged) this.store.reset();
     });
@@ -218,8 +257,16 @@ export class AiReportsComponent implements OnInit {
     this.setQuery({ status: value === 'all' ? null : value });
   }
 
+  protected onType(value: TypeFilter): void {
+    this.setQuery({ type: value === 'all' ? null : value });
+  }
+
+  protected typeLabel(type: IssueReportType): string {
+    return REPORT_TYPE_LABELS[this.lang()][type] ?? plainWords(type);
+  }
+
   protected clearFilters(): void {
-    this.setQuery({ q: null, status: null });
+    this.setQuery({ q: null, status: null, type: null });
   }
 
   protected open(row: IssueReportRow): void {

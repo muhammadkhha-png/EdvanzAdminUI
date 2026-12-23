@@ -3,9 +3,13 @@
  * Bug reports («البلاغات»), settings (read-only switches + editable limits / budget / per-teacher
  * overrides), usage and cost, and the connection check. Field names mirror the API exactly.
  */
+import { ReportTypeKey } from '../../shared/utils/api-feature-keys';
 
 /** A bug report's state on the wire. */
 export type IssueReportStatus = 'new' | 'working' | 'done';
+
+/** What someone sent: a problem, a suggestion or a question (2026-12-23). */
+export type IssueReportType = ReportTypeKey;
 
 /** Who filed a report. */
 export type ReporterRole = 'Teacher' | 'Assistant' | 'Center' | 'CenterAssistant' | string;
@@ -14,6 +18,8 @@ export type ReporterRole = 'Teacher' | 'Assistant' | 'Center' | 'CenterAssistant
 export interface IssueReportRow {
   id: number;
   status: IssueReportStatus;
+  /** Omitted while AppReports__Enabled is off on the server. */
+  type?: IssueReportType | null;
   text: string;
   createdAt: string;
   updatedAt: string | null;
@@ -52,6 +58,8 @@ export interface IssueReportSummary {
   new: number;
   working: number;
   done: number;
+  /** Not answered yet, per type. Omitted while AppReports__Enabled is off. */
+  newByType?: Partial<Record<IssueReportType, number>> | null;
 }
 
 /** PUT api/admin/ai-assistant/reports/{id}. Omitted (undefined) = unchanged. */
@@ -65,6 +73,7 @@ export interface IssueReportQuery {
   page: number;
   pageSize: number;
   status?: IssueReportStatus | null;
+  type?: IssueReportType | null;
   search?: string | null;
 }
 

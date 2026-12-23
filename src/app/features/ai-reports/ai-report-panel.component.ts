@@ -2,13 +2,13 @@ import { Component, computed, inject, input, OnChanges, output, signal, SimpleCh
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AiAssistantAdminService } from '../../core/services/ai-assistant-admin.service';
-import { IssueReportDetail, IssueReportStatus, IssueReportUpdate } from '../../core/models/ai-assistant.model';
+import { IssueReportDetail, IssueReportStatus, IssueReportType, IssueReportUpdate } from '../../core/models/ai-assistant.model';
 import { ToastService } from '../../core/services/toast.service';
 import { SlideOverComponent } from '../../shared/ui/slide-over.component';
 import { PillTone, StatusPillComponent } from '../../shared/ui/status-pill.component';
 import { formatDateTimeLang, timeAgoLang } from '../ai-assistant/ai-format';
-import { ASSISTANT_NAME } from '../../shared/utils/feature-labels';
-import { ACCOUNT_ROLE_LABELS, ISSUE_REPORT_STATUS_LABELS } from '../ai-assistant/ai-labels';
+import { ASSISTANT_NAME, plainWords } from '../../shared/utils/feature-labels';
+import { ACCOUNT_ROLE_LABELS, ISSUE_REPORT_STATUS_LABELS, REPORT_TYPE_LABELS } from '../ai-assistant/ai-labels';
 import { AiUiLang } from '../ai-assistant/ai-ui-lang';
 
 /** The reply the app shows the reporter; long enough for steps, short enough for a phone screen. */
@@ -16,18 +16,19 @@ const REPLY_MAX = 2000;
 
 const MSG: Record<AiUiLang, Record<string, string>> = {
   en: {
-    panelTitle: 'Bug report #{id}',
+    panelTitle: 'Report #{id}',
     loading: 'Loading the report…',
     loadFailed: 'We couldn\'t load this report. Check your connection and try again.',
     tryAgain: 'Try again',
     sent: 'Sent {ago}',
     whatTheySaid: 'What they wrote',
     details: 'Details',
+    type: 'Type',
     reporter: 'From',
     role: 'Account',
     phone: 'Phone',
     teacher: 'Teacher',
-    screen: 'Screen in the app',
+    screen: 'Sent from this screen',
     app: 'App',
     device: 'Phone',
     sentAt: 'Sent at',
@@ -69,11 +70,12 @@ const MSG: Record<AiUiLang, Record<string, string>> = {
     sent: 'اتبعت {ago}',
     whatTheySaid: 'اللي كتبه',
     details: 'التفاصيل',
+    type: 'النوع',
     reporter: 'من',
     role: 'نوع الحساب',
     phone: 'الموبايل',
     teacher: 'المدرّس',
-    screen: 'الشاشة في التطبيق',
+    screen: 'اتبعت من الشاشة دي',
     app: 'التطبيق',
     device: 'الموبايل',
     sentAt: 'وقت البلاغ',
@@ -224,6 +226,10 @@ export class AiReportPanelComponent implements OnChanges {
 
   protected statusLabel(s: IssueReportStatus): string {
     return ISSUE_REPORT_STATUS_LABELS[this.lang()][s] ?? s;
+  }
+
+  protected typeLabel(type: IssueReportType): string {
+    return REPORT_TYPE_LABELS[this.lang()][type] ?? plainWords(type);
   }
 
   protected statusTone(s: IssueReportStatus): PillTone {

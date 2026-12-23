@@ -29,6 +29,12 @@
 
       <app-filter-chips [options]="chips()" [value]="status()" [ariaLabel]="t('chipsLabel')"
                         (valueChange)="onStatus($event)" />
+      @if (typesOn()) {
+        <app-filter-chips [options]="typeChips()" [value]="type()" [ariaLabel]="t('typesLabel')"
+                          (valueChange)="onType($event)" />
+      } @else if (typeIgnored()) {
+        <p class="types-off" role="status">{{ t('typesOff') }}</p>
+      }
 
       @if (!store.isEmpty()) {
         <div class="summary" aria-live="polite">
@@ -78,9 +84,10 @@
                     @if (r.reply) { <div class="sub">{{ t('replied') }}</div> }
                   </td>
                   <td class="report-cell">
+                    @if (r.type; as type) { <div class="type" [attr.data-type]="type">{{ typeLabel(type) }}</div> }
                     <div class="report-text" dir="auto">{{ r.text }}</div>
                     <div class="tags">
-                      @if (r.route) { <span class="tag mono" dir="ltr">{{ r.route }}</span> }
+                      @if (r.route) { <span class="tag">{{ t('fromScreen') }} <span class="mono" dir="ltr">{{ r.route }}</span></span> }
                       @if (r.screenshotFileId) { <span class="tag">{{ t('screenshot') }}</span> }
                       @if (r.hasChat) { <span class="tag">{{ t('chat') }}</span> }
                     </div>

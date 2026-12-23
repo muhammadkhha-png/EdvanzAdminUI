@@ -33,6 +33,9 @@
     <section class="block">
       <h3 class="h">{{ t('details') }}</h3>
       <dl class="facts">
+        @if (d.type; as type) {
+          <div><dt>{{ t('type') }}</dt><dd>{{ typeLabel(type) }}</dd></div>
+        }
         <div><dt>{{ t('phone') }}</dt><dd>
           @if (d.reporterPhone) { <a dir="ltr" [href]="'tel:' + d.reporterPhone">{{ d.reporterPhone }}</a> } @else { {{ t('noPhone') }} }
         </dd></div>

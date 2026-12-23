@@ -100,6 +100,7 @@ export class AiAssistantAdminService {
   getReports(q: IssueReportQuery, o: AiCallOptions): Observable<PaginatedResponse<IssueReportRow[]>> {
     let params = new HttpParams().set('page', q.page).set('pageSize', q.pageSize);
     if (q.status) params = params.set('status', q.status);
+    if (q.type) params = params.set('type', q.type);
     if (q.search) params = params.set('search', q.search);
     return this.http
       .get<ApiResult<PaginatedResponse<IssueReportRow[]>>>(`${this.root}/reports`, {
