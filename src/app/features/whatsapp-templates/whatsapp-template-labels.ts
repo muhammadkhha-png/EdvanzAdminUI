@@ -39,6 +39,7 @@ export const WA_TEMPLATE_LABELS: Record<string, { ar: string; en: string }> = {
   WhatsAppMsgCodeLinked: { ar: 'الكود صح واتربط', en: 'Code accepted, linked' },
   WhatsAppMsgCodeNeedsTeacher: { ar: 'الطلب مستني موافقة المدرس', en: 'Request waits for the teacher' },
   WhatsAppMsgCodeWrong: { ar: 'الكود غلط', en: 'Wrong code' },
+  WhatsAppMsgCodeUnclear: { ar: 'مش عارفين نقرا الكود', en: 'Could not read the code' },
   WhatsAppMsgPhoneHidden: { ar: 'الرقم مخفي في واتساب', en: 'Phone hidden by WhatsApp' },
   WhatsAppMsgOptedOut: { ar: 'تأكيد «وقف»', en: 'Stop confirmed' },
   WhatsAppMsgOptedIn: { ar: 'تأكيد «ابدأ»', en: 'Restart confirmed' },
