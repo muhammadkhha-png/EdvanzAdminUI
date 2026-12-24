@@ -7,6 +7,7 @@ export const WA_TEMPLATE_GROUPS: { id: string; label: string; hint: string }[] =
   { id: 'absence', label: 'Absence messages', hint: 'One of these is picked at random for each message.' },
   { id: 'report', label: 'Monthly report', hint: 'The report is built from these pieces, one line each.' },
   { id: 'replies', label: 'Replies to parents', hint: 'Sent when a parent writes to the teacher\'s number.' },
+  { id: 'invite', label: 'Invitations', hint: 'What the teacher sends to parents to get them connected. Built from these pieces: to the parents\' group, or to one parent.' },
 ];
 
 export const WA_TEMPLATE_LABELS: Record<string, { ar: string; en: string }> = {
@@ -21,6 +22,7 @@ export const WA_TEMPLATE_LABELS: Record<string, { ar: string; en: string }> = {
   WhatsAppMsgReportHeader3: { ar: 'بداية التقرير — صيغة ٣', en: 'Report opening, wording 3' },
   WhatsAppMsgReportChild: { ar: 'اسم الطالب في التقرير', en: 'Student name line' },
   WhatsAppMsgReportAttendance: { ar: 'سطر الحضور', en: 'Attendance line' },
+  WhatsAppMsgReportUnmarked: { ar: 'حصص من غير حضور أو غياب متسجّل', en: 'Classes with nothing recorded' },
   WhatsAppMsgReportLevelFull: { ar: 'تعليق الحضور — حضر كل الحصص (100%)', en: 'Attendance comment — full (100%)' },
   WhatsAppMsgReportLevelMost: { ar: 'تعليق الحضور — حضر أغلب الحصص (75% أو أكتر)', en: 'Attendance comment — most (75% or more)' },
   WhatsAppMsgReportLevelWeak: { ar: 'تعليق الحضور — حضور ضعيف (أقل من 75%)', en: 'Attendance comment — weak (below 75%)' },
@@ -40,6 +42,12 @@ export const WA_TEMPLATE_LABELS: Record<string, { ar: string; en: string }> = {
   WhatsAppMsgPhoneHidden: { ar: 'الرقم مخفي في واتساب', en: 'Phone hidden by WhatsApp' },
   WhatsAppMsgOptedOut: { ar: 'تأكيد «وقف»', en: 'Stop confirmed' },
   WhatsAppMsgOptedIn: { ar: 'تأكيد «ابدأ»', en: 'Restart confirmed' },
+  WhatsAppMsgFollowUpIntro: { ar: 'متابعة الحصة — أول سطر', en: 'Class follow-up: first line' },
+  WhatsAppMsgFollowUpLineAbsent: { ar: 'متابعة الحصة — غياب', en: 'Class follow-up: absent' },
+  WhatsAppMsgFollowUpLineHwNotDone: { ar: 'متابعة الحصة — الواجب ما اتعملش', en: 'Class follow-up: homework not done' },
+  WhatsAppMsgFollowUpLineHwCareless: { ar: 'متابعة الحصة — الواجب بإهمال', en: 'Class follow-up: homework careless' },
+  WhatsAppMsgFollowUpLineNotRecited: { ar: 'متابعة الحصة — ما سمّعش', en: 'Class follow-up: did not recite' },
+  WhatsAppMsgFollowUpOutro: { ar: 'متابعة الحصة — التوقيع', en: 'Class follow-up: signature' },
   WhatsAppMsgOptOutHint: { ar: 'سطر «ابعت وقف» في آخر الرسالة', en: 'The "send stop" line at the end' },
   // One message per class (needs an API that sends the group 'class'; an older API simply shows no such group).
   WhatsAppMsgClassGreeting1: { ar: 'سلام أول رسالة — صيغة ١', en: 'Greeting, wording 1' },
@@ -69,6 +77,26 @@ export const WA_TEMPLATE_LABELS: Record<string, { ar: string; en: string }> = {
   WhatsAppMsgWelcomeQuiet: { ar: 'ترحيب بعد الربط — والمدرس مش بيبعت على واتساب دلوقتي', en: 'Welcome after linking, nothing sent on WhatsApp now' },
   WhatsAppMsgPageLink: { ar: 'لينك الصفحة في آخر الترحيب', en: 'Page link at the end of the welcome' },
   WhatsAppMsgPageReply: { ar: 'الرد على «الصفحة»', en: 'Reply to «الصفحة»' },
+  // The news named in the welcome (API 2026-12-24).
+  WhatsAppMsgTopicAttendance: { ar: 'الأخبار في الترحيب — الغياب', en: 'News in the welcome: absence' },
+  WhatsAppMsgTopicAttendanceEvery: { ar: 'الأخبار في الترحيب — الحضور والغياب', en: 'News in the welcome: every class' },
+  WhatsAppMsgTopicHomework: { ar: 'الأخبار في الترحيب — الواجب', en: 'News in the welcome: homework' },
+  WhatsAppMsgTopicRecitation: { ar: 'الأخبار في الترحيب — التسميع', en: 'News in the welcome: recitation' },
+  WhatsAppMsgTopicReport: { ar: 'الأخبار في الترحيب — تقرير الشهر', en: 'News in the welcome: monthly report' },
+  // The invitation (API 2026-12-24, group 'invite'; an older API simply shows no such group).
+  ParentReachShareIntro: { ar: 'دعوة الجروب — البداية', en: 'Group invitation: opening' },
+  ParentReachShareApp: { ar: 'دعوة الجروب — التطبيق', en: 'Group invitation: the app' },
+  ParentReachShareOr: { ar: 'دعوة الجروب — الكلمة قبل واتساب', en: 'Group invitation: the words before WhatsApp' },
+  ParentReachShareWhatsApp: { ar: 'دعوة الجروب — واتساب', en: 'Group invitation: WhatsApp' },
+  ParentReachSharePage: { ar: 'دعوة الجروب — الصفحة في الآخر', en: 'Group invitation: the page, at the end' },
+  ParentReachSharePageIntro: { ar: 'دعوة الجروب بالصفحة بس — البداية', en: 'Group invitation, page only: opening' },
+  ParentReachSharePageOnly: { ar: 'دعوة الجروب بالصفحة بس — الخطوات', en: 'Group invitation, page only: the steps' },
+  ParentReachInviteIntro: { ar: 'دعوة ولي أمر — البداية', en: 'One parent: opening' },
+  ParentReachInviteApp: { ar: 'دعوة ولي أمر — التطبيق', en: 'One parent: the app' },
+  ParentReachInviteOr: { ar: 'دعوة ولي أمر — الكلمة قبل واتساب', en: 'One parent: the words before WhatsApp' },
+  ParentReachInviteWhatsApp: { ar: 'دعوة ولي أمر — واتساب', en: 'One parent: WhatsApp' },
+  ParentReachInvitePage: { ar: 'دعوة ولي أمر — لينك الصفحة في الآخر', en: 'One parent: the page link, at the end' },
+  ParentReachInviteText: { ar: 'دعوة ولي أمر بلينك الصفحة بس', en: 'One parent: the page link only' },
 };
 
 export const WA_PLACEHOLDER_LABELS: Record<string, string> = {
@@ -89,4 +117,13 @@ export const WA_PLACEHOLDER_LABELS: Record<string, string> = {
   code: 'كود لينك المدرس',
   topics: 'الأخبار اللي بتتبعت',
   link: 'لينك صفحة ولي الأمر',
+  whatsappLink: 'لينك واتساب',
+  page: 'عنوان صفحة ولي الأمر',
+  android: 'لينك التطبيق للأندرويد',
+  iphone: 'لينك التطبيق للآيفون',
+  teacherCode: 'كود المدرس',
+  studentCode: 'كود الطالب',
+  classes: 'عدد الحصص بالكلام',
+  unmarked: 'الحصص اللي من غير تسجيل',
+  unmarkedCount: 'عدد الحصص من غير تسجيل',
 };
