@@ -3,6 +3,7 @@
  * stable template keys (resx keys); an unknown key falls back to the key itself.
  */
 export const WA_TEMPLATE_GROUPS: { id: string; label: string; hint: string }[] = [
+  { id: 'class', label: 'Class messages', hint: 'One message per parent after a class, built from these pieces. Only the news is said.' },
   { id: 'absence', label: 'Absence messages', hint: 'One of these is picked at random for each message.' },
   { id: 'report', label: 'Monthly report', hint: 'The report is built from these pieces, one line each.' },
   { id: 'replies', label: 'Replies to parents', hint: 'Sent when a parent writes to the teacher\'s number.' },
@@ -40,6 +41,33 @@ export const WA_TEMPLATE_LABELS: Record<string, { ar: string; en: string }> = {
   WhatsAppMsgOptedOut: { ar: 'تأكيد «وقف»', en: 'Stop confirmed' },
   WhatsAppMsgOptedIn: { ar: 'تأكيد «ابدأ»', en: 'Restart confirmed' },
   WhatsAppMsgOptOutHint: { ar: 'سطر «ابعت وقف» في آخر الرسالة', en: 'The "send stop" line at the end' },
+  // One message per class (needs an API that sends the group 'class'; an older API simply shows no such group).
+  WhatsAppMsgClassGreeting1: { ar: 'سلام أول رسالة — صيغة ١', en: 'Greeting, wording 1' },
+  WhatsAppMsgClassGreeting2: { ar: 'سلام أول رسالة — صيغة ٢', en: 'Greeting, wording 2' },
+  WhatsAppMsgClassGreeting3: { ar: 'سلام أول رسالة — صيغة ٣', en: 'Greeting, wording 3' },
+  WhatsAppMsgClassIntro1: { ar: 'أول سطر — صيغة ١', en: 'First line, wording 1' },
+  WhatsAppMsgClassIntro2: { ar: 'أول سطر — صيغة ٢', en: 'First line, wording 2' },
+  WhatsAppMsgClassIntroMany: { ar: 'أول سطر لأكتر من ابن', en: 'First line, several children' },
+  WhatsAppMsgClassCorrection: { ar: 'أول سطر في رسالة التصحيح', en: 'First line of a correction' },
+  WhatsAppMsgClassCorrectionMany: { ar: 'أول سطر في التصحيح لأكتر من ابن', en: 'First line of a correction, several children' },
+  WhatsAppMsgClassChild: { ar: 'اسم كل ابن فوق سطوره', en: 'Child name above their lines' },
+  WhatsAppMsgClassAbsent: { ar: 'غياب', en: 'Absent' },
+  WhatsAppMsgClassAttended: { ar: 'حضور', en: 'Attended' },
+  WhatsAppMsgClassNotAbsent: { ar: 'تصحيح غياب اتسجّل بالغلط', en: 'Correction: was not absent' },
+  WhatsAppMsgClassCancelled: { ar: 'الحصة اتلغت', en: 'Class cancelled' },
+  WhatsAppMsgClassHwDone: { ar: 'الواجب اتعمل', en: 'Homework done' },
+  WhatsAppMsgClassHwNotDone: { ar: 'الواجب ما اتعملش', en: 'Homework not done' },
+  WhatsAppMsgClassHwCareless: { ar: 'الواجب بإهمال', en: 'Homework careless' },
+  WhatsAppMsgClassRecExcellent: { ar: 'التسميع ممتاز', en: 'Recitation excellent' },
+  WhatsAppMsgClassRecReview: { ar: 'التسميع محتاج مراجعة', en: 'Recitation needs review' },
+  WhatsAppMsgClassRecNot: { ar: 'التسميع ما اتسمّعش', en: 'Did not recite' },
+  WhatsAppMsgClassOutro: { ar: 'التوقيع في آخر الرسالة', en: 'Signature at the end' },
+  WhatsAppMsgClassToday: { ar: 'اليوم لو الحصة النهارده', en: 'The day, when the class is today' },
+  WhatsAppMsgClassYesterday: { ar: 'اليوم لو الحصة امبارح', en: 'The day, when the class was yesterday' },
+  WhatsAppMsgClassOtherDay: { ar: 'اليوم لو الحصة أقدم', en: 'The day, when the class is older' },
+  WhatsAppMsgWelcomeReach: { ar: 'ترحيب بعد الربط — مع رسايل الحصص', en: 'Welcome after linking, with class messages' },
+  WhatsAppMsgPageLink: { ar: 'لينك الصفحة في آخر الترحيب', en: 'Page link at the end of the welcome' },
+  WhatsAppMsgPageReply: { ar: 'الرد على «الصفحة»', en: 'Reply to «الصفحة»' },
 };
 
 export const WA_PLACEHOLDER_LABELS: Record<string, string> = {
@@ -58,4 +86,6 @@ export const WA_PLACEHOLDER_LABELS: Record<string, string> = {
   score: 'الدرجة',
   max: 'الدرجة النهائية',
   code: 'كود لينك المدرس',
+  topics: 'الأخبار اللي بتتبعت',
+  link: 'لينك صفحة ولي الأمر',
 };

@@ -24,6 +24,7 @@
   <div class="wa-layout">
     <nav class="card wa-list" aria-label="WhatsApp texts">
       @for (g of groups; track g.id) {
+        @if (inGroup(g.id).length) {
         <div class="wa-group">
           <h3 class="wa-group-title">{{ g.label }}</h3>
           <p class="wa-group-hint">{{ g.hint }}</p>
@@ -43,6 +44,7 @@
             </button>
           }
         </div>
+        }
       }
     </nav>
 

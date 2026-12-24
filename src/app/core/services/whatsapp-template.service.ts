@@ -16,7 +16,7 @@ export interface WhatsAppTemplatePlaceholder {
 /** One SuperAdmin-editable WhatsApp text (GET /api/admin/whatsapp-templates). */
 export interface WhatsAppTemplate {
   key: string;
-  group: 'absence' | 'report' | 'replies' | string;
+  group: 'absence' | 'class' | 'report' | 'replies' | string;
   language: string;
   placeholders: WhatsAppTemplatePlaceholder[];
   /** Words the text must keep (the stop / restart keywords). */
