@@ -66,6 +66,7 @@ export const WA_TEMPLATE_LABELS: Record<string, { ar: string; en: string }> = {
   WhatsAppMsgClassYesterday: { ar: 'اليوم لو الحصة امبارح', en: 'The day, when the class was yesterday' },
   WhatsAppMsgClassOtherDay: { ar: 'اليوم لو الحصة أقدم', en: 'The day, when the class is older' },
   WhatsAppMsgWelcomeReach: { ar: 'ترحيب بعد الربط — مع رسايل الحصص', en: 'Welcome after linking, with class messages' },
+  WhatsAppMsgWelcomeQuiet: { ar: 'ترحيب بعد الربط — والمدرس مش بيبعت على واتساب دلوقتي', en: 'Welcome after linking, nothing sent on WhatsApp now' },
   WhatsAppMsgPageLink: { ar: 'لينك الصفحة في آخر الترحيب', en: 'Page link at the end of the welcome' },
   WhatsAppMsgPageReply: { ar: 'الرد على «الصفحة»', en: 'Reply to «الصفحة»' },
 };
