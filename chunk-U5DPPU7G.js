@@ -1,0 +1,1 @@
+import"./chunk-POLL2CVR.js";var n=[{path:"",loadComponent:()=>import("./chunk-PI2RBH7E.js").then(t=>t.ParentAccountsListComponent),data:{breadcrumb:"Parent Accounts"}}];export{n as PARENT_ACCOUNTS_ROUTES};
